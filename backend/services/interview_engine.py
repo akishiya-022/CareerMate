@@ -1,4 +1,4 @@
-
+from services.ai_service import generate_ai_json
 INTERVIEW_QUESTIONS = {
     "Software Developer": {
         "Beginner": [
@@ -255,7 +255,116 @@ def get_interview_questions(career: str, difficulty: str = "All"):
     return result
 
 
-def evaluate_answer(answer: str):
+
+def evaluate_answer(career: str, question: str, answer: str):
+
+    if not isinstance(answer, str) or not answer.strip():
+        return {
+            "score": 0,
+            "maximum_score": 10,
+            "feedback": "Please provide an answer before submitting.",
+            "strengths": [],
+            "improvements": [],
+            "sample_answer": ""
+        }
+
+    if not isinstance(career, str) or not career.strip():
+        raise ValueError("Career cannot be empty.")
+
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("Interview question cannot be empty.")
+
+    prompt = f"""
+You are a professional interview evaluator at CareerMate.
+
+Evaluate the candidate's interview answer fairly and constructively.
+
+CAREER:
+{career}
+
+INTERVIEW QUESTION:
+{question}
+
+CANDIDATE ANSWER:
+{answer[:6000]}
+
+Evaluate these four areas:
+
+1. Technical or subject knowledge.
+2. Relevance to the actual question.
+3. Clarity and structure.
+4. Practical reasoning and supporting examples.
+
+Return a JSON object with exactly these fields:
+
+{{
+    "score": 7,
+    "maximum_score": 10,
+    "feedback": "A concise overall evaluation.",
+    "strengths": [
+        "A specific strength demonstrated in the answer."
+    ],
+    "improvements": [
+        "A specific area that needs improvement."
+    ],
+    "sample_answer": "A concise example of a stronger answer."
+}}
+
+RULES:
+
+- Score honestly from 0 to 10.
+- Evaluate according to the actual career and question.
+- Do not reward length alone.
+- Do not invent experience or achievements.
+- Do not assume the candidate has professional experience.
+- Accept appropriate answers from students and fresh graduates.
+- Recognize transferable skills where relevant.
+- Do not penalize a candidate for using simple language.
+- Be constructive, specific and professional.
+- The sample answer must not invent personal experience.
+- Return valid JSON only.
+"""
+
+    result = generate_ai_json(
+        prompt,
+        max_completion_tokens=1200
+    )
+
+    score = result.get("score", 0)
+
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        score = 0
+
+    score = max(0, min(10, round(score)))
+
+    strengths = result.get("strengths", [])
+    improvements = result.get("improvements", [])
+
+    if not isinstance(strengths, list):
+        strengths = []
+
+    if not isinstance(improvements, list):
+        improvements = []
+
+    feedback = result.get("feedback", "")
+
+    if not isinstance(feedback, str):
+        feedback = ""
+
+    sample_answer = result.get("sample_answer", "")
+
+    if not isinstance(sample_answer, str):
+        sample_answer = ""
+
+    return {
+        "score": score,
+        "maximum_score": 10,
+        "feedback": feedback,
+        "strengths": strengths,
+        "improvements": improvements,
+        "sample_answer": sample_answer
+    }
+
     if not answer or not answer.strip():
         return {
             "score": 0,

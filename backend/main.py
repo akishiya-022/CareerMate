@@ -1,25 +1,30 @@
-from job_engine import recommend_jobs
+
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from skill_engine import analyze_skill_gap, get_available_careers
-from roadmap_engine import generate_roadmap
-from resume_engine import analyze_resume
-from interview_engine import get_interview_questions, evaluate_answer
-from ai_service import generate_ai_response
+from services.job_engine import recommend_jobs
+from services.skill_engine import analyze_skill_gap, get_available_careers
+from services.roadmap_engine import generate_roadmap
+from services.resume_engine import analyze_resume
+from services.interview_engine import get_interview_questions, evaluate_answer
+from services.ai_service import generate_ai_response
+from services.assessment_engine import assess_career
 
 
 app = FastAPI(
     title="CareerMate API",
     description="Backend API for the CareerMate AI Career Guide",
-    version="1.4.0"
+    version="2.0.0"
 )
 
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -34,12 +39,12 @@ class AssessmentRequest(BaseModel):
 
 class SkillGapRequest(BaseModel):
     career: str
-    current_skills: list[str]
+    current_skills: list[str] = Field(default_factory=list)
 
 
 class RoadmapRequest(BaseModel):
     career: str
-    current_skills: list[str]
+    current_skills: list[str] = Field(default_factory=list)
 
 
 class InterviewEvaluationRequest(BaseModel):
@@ -53,7 +58,12 @@ class ChatRequest(BaseModel):
     history: list[dict[str, str]] = Field(default_factory=list)
 
 
-# HOME ENDPOINT
+class JobRecommendationRequest(BaseModel):
+    career: str
+    current_skills: list[str] = Field(default_factory=list)
+
+
+# HOME
 
 @app.get("/")
 def home():
@@ -73,108 +83,33 @@ def health_check():
     }
 
 
-# CAREER PROFILES
-
-career_profiles = {
-    "Software Developer": {
-        "keywords": [
-            "coding", "programming", "software", "python",
-            "java", "javascript", "technology",
-            "develop", "problem solving", "logical"
-        ],
-        "description": "Build websites, applications and software systems."
-    },
-
-    "Data Analyst": {
-        "keywords": [
-            "data", "analysis", "analytics", "statistics",
-            "mathematics", "excel", "numbers", "research",
-            "patterns", "sql"
-        ],
-        "description": "Analyse information and discover useful insights."
-    },
-
-    "UI/UX Designer": {
-        "keywords": [
-            "design", "creative", "creativity", "drawing",
-            "art", "visual", "user experience", "interface",
-            "figma", "designing"
-        ],
-        "description": "Design attractive and user-friendly digital experiences."
-    },
-
-    "Cybersecurity Analyst": {
-        "keywords": [
-            "security", "cybersecurity", "hacking", "network",
-            "protection", "privacy", "ethical hacking",
-            "computer security", "investigation"
-        ],
-        "description": "Protect computer systems, networks and information."
-    },
-
-    "Product Manager": {
-        "keywords": [
-            "leadership", "management", "planning",
-            "communication", "business", "teamwork",
-            "organizing", "strategy", "organising"
-        ],
-        "description": "Plan products and coordinate teams to achieve goals."
-    }
-}
-
-
-def recommend_careers(answers):
-    combined_answers = " ".join(answers).lower()
-
-    results = []
-
-    for career, profile in career_profiles.items():
-        matched_keywords = [
-            keyword for keyword in profile["keywords"]
-            if keyword in combined_answers
-        ]
-
-        results.append({
-            "career": career,
-            "score": len(matched_keywords),
-            "description": profile["description"],
-            "matched_interests": matched_keywords
-        })
-
-    results.sort(
-        key=lambda item: item["score"],
-        reverse=True
-    )
-
-    recommendations = results[:3]
-
-    if recommendations[0]["score"] == 0:
-        message = "Please provide more specific interests or skills."
-    else:
-        message = "Career recommendations generated successfully!"
-
-    return {
-        "message": message,
-        "recommendations": recommendations
-    }
-
-
 # CAREER ASSESSMENT
 
 @app.post("/assessment")
 def submit_assessment(request: AssessmentRequest):
 
-    answered_count = sum(
-        1 for answer in request.answers if answer.strip()
-    )
+    if any(not answer.strip() for answer in request.answers):
+        raise HTTPException(
+            status_code=400,
+            detail="All five assessment answers are required."
+        )
 
-    recommendations = recommend_careers(request.answers)
+    try:
+        result = assess_career(
+            education=request.answers[0],
+            interests=request.answers[1:3],
+            skills=[request.answers[3]],
+            experience=request.answers[4]
+        )
 
-    return {
-        "status": "success",
-        "answers_received": answered_count,
-        "career_analysis": recommendations
-    }
+        return {
+            "status": "success",
+            "answers_received": len(request.answers),
+            "career_analysis": result
+        }
+
+    except (ValueError, RuntimeError) as error:
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 # AVAILABLE CAREERS
@@ -189,7 +124,7 @@ def available_careers():
     }
 
 
-# SKILL GAP ANALYSIS
+# SKILL GAP
 
 @app.post("/skill-gap")
 def skill_gap_analysis(request: SkillGapRequest):
@@ -200,10 +135,7 @@ def skill_gap_analysis(request: SkillGapRequest):
     )
 
     if result is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Career not found."
-        )
+        raise HTTPException(status_code=404, detail="Career not found.")
 
     return {
         "status": "success",
@@ -222,10 +154,7 @@ def create_learning_roadmap(request: RoadmapRequest):
     )
 
     if result is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Career not found."
-        )
+        raise HTTPException(status_code=404, detail="Career not found.")
 
     return {
         "status": "success",
@@ -238,27 +167,27 @@ def create_learning_roadmap(request: RoadmapRequest):
 @app.post("/resume/analyze")
 async def resume_analysis(file: UploadFile = File(...)):
 
-    if file.content_type != "application/pdf":
-        raise HTTPException(
-            status_code=400,
-            detail="Please upload a PDF file."
-        )
-
-    file_content = await file.read()
-
-    if not file_content:
-        raise HTTPException(
-            status_code=400,
-            detail="Uploaded file is empty."
-        )
-
-    if len(file_content) > 5 * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail="File size must be less than 5 MB."
-        )
-
     try:
+        if file.content_type != "application/pdf":
+            raise HTTPException(
+                status_code=400,
+                detail="Please upload a PDF file."
+            )
+
+        file_content = await file.read(5 * 1024 * 1024 + 1)
+
+        if not file_content:
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded file is empty."
+            )
+
+        if len(file_content) > 5 * 1024 * 1024:
+            raise HTTPException(
+                status_code=413,
+                detail="File size must be less than 5 MB."
+            )
+
         result = analyze_resume(file_content)
 
         return {
@@ -267,15 +196,13 @@ async def resume_analysis(file: UploadFile = File(...)):
         }
 
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
+
     finally:
         await file.close()
 
 
-# MOCK INTERVIEW - GET QUESTIONS
+# MOCK INTERVIEW - QUESTIONS
 
 @app.get("/interview/questions")
 def interview_questions(career: str, difficulty: str = "All"):
@@ -297,18 +224,22 @@ def interview_questions(career: str, difficulty: str = "All"):
     }
 
 
-# MOCK INTERVIEW - EVALUATE ANSWER
+# MOCK INTERVIEW - EVALUATION
 
 @app.post("/interview/evaluate")
 def interview_evaluation(request: InterviewEvaluationRequest):
 
-    if not request.question.strip():
+    if not request.question.strip() or not request.answer.strip():
         raise HTTPException(
             status_code=400,
-            detail="Interview question cannot be empty."
+            detail="Interview question and answer cannot be empty."
         )
 
-    result = evaluate_answer(request.answer)
+    result = evaluate_answer(
+        career=request.career,
+        question=request.question,
+        answer=request.answer
+    )
 
     return {
         "status": "success",
@@ -318,7 +249,7 @@ def interview_evaluation(request: InterviewEvaluationRequest):
     }
 
 
-# AI CAREER CHAT - QWEN THROUGH OLLAMA
+# AI CHAT - GROQ
 
 @app.post("/chat")
 def career_chat(request: ChatRequest):
@@ -345,27 +276,24 @@ def career_chat(request: ChatRequest):
         return {
             "status": "success",
             "reply": reply,
-            "model": "qwen2.5:1.5b"
+            "model": "openai/gpt-oss-20b"
         }
 
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
 
-    except RuntimeError as error:
+    except RuntimeError:
         raise HTTPException(
             status_code=503,
-            detail=str(error)
+            detail="CareerMate AI is temporarily unavailable. Please try again."
         )
-class JobRecommendationRequest(BaseModel):
-    career: str
-    current_skills: list[str] = []
 
+
+# JOB RECOMMENDATIONS
 
 @app.post("/jobs/recommend")
 def get_job_recommendations(request: JobRecommendationRequest):
+
     recommendations = recommend_jobs(
         request.career,
         request.current_skills

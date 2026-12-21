@@ -1,16 +1,14 @@
 
 from io import BytesIO
-import json
-import urllib.request
-import urllib.error
 
 from pypdf import PdfReader
 
+from services.ai_service import generate_ai_json
 
-# FAST LOCAL AI MODEL
-OLLAMA_URL = "http://localhost:11434/api/generate"
-OLLAMA_MODEL = "qwen2.5:1.5b"
 
+# ------------------------------------------
+# RESUME SKILL DETECTION
+# ------------------------------------------
 
 SKILL_KEYWORDS = [
     "Python", "Java", "JavaScript", "TypeScript",
@@ -29,20 +27,25 @@ SKILL_KEYWORDS = [
 ]
 
 
+# ------------------------------------------
+# AI RESUME ANALYSIS
+# ------------------------------------------
+
 def get_ai_analysis(resume_text, extracted_skills):
 
     prompt = f"""
-You are CareerMate, a professional resume reviewer and career advisor.
+You are CareerMate, a professional resume reviewer and
+industry-independent career advisor.
 
-Analyze this candidate's resume and provide practical, honest advice.
+Analyze the candidate's resume honestly and provide practical advice.
 
 RESUME:
 {resume_text}
 
 DETECTED SKILLS:
-{json.dumps(extracted_skills)}
+{extracted_skills}
 
-Return ONLY valid JSON using this exact structure:
+Return ONLY a valid JSON object using this exact structure:
 
 {{
     "resume_score": 70,
@@ -53,23 +56,23 @@ Return ONLY valid JSON using this exact structure:
     ],
     "job_recommendations": [
         {{
-            "job_title": "Python Developer",
+            "job_title": "Relevant job title",
             "match_percentage": 75,
-            "why_match": "Reason for the match.",
-            "missing_skills": ["Docker"],
+            "why_match": "Reason for the estimated match.",
+            "missing_skills": ["Relevant missing skill"],
             "recommended_level": "Entry Level"
         }}
     ],
     "skill_gaps": [
         {{
-            "skill": "SQL",
+            "skill": "Relevant skill",
             "priority": "High",
             "reason": "Why this skill matters."
         }}
     ],
     "career_improvements": [
         {{
-            "area": "Technical Skills",
+            "area": "Relevant area",
             "suggestion": "What to improve."
         }}
     ],
@@ -103,81 +106,48 @@ Return ONLY valid JSON using this exact structure:
 }}
 
 RULES:
-- Base everything on the actual resume.
-- Never invent degrees, experience or certifications.
-- Recommend realistic jobs.
-- Match percentages are estimates, not job guarantees.
+
+- Base all conclusions on the actual resume.
+- Support all industries, not only IT.
+- Never invent degrees, experience, skills, certifications or licenses.
+- Never assume the candidate is a fresher or experienced.
+- Consider education, transferable skills and demonstrated experience.
+- Respect regulated-profession qualification and licensing requirements.
+- Recommend realistic career options.
+- Match percentages are estimates, not eligibility decisions or job guarantees.
+- Do not recommend a regulated role as immediately eligible without
+  sufficient evidence of the required qualifications.
 - Identify missing skills honestly.
-- Do not assume the candidate is a fresher or experienced.
-- Keep every recommendation short and useful.
+- Keep recommendations practical and concise.
+- Use empty arrays when no reliable recommendation can be made.
 - Return valid JSON only. No Markdown.
 """
 
-    payload = {
-        "model": OLLAMA_MODEL,
-        "prompt": prompt,
-        "stream": False,
-        "format": "json",
-        "keep_alive": "10m",
-        "options": {
-            "temperature": 0.1,
-            "num_predict": 700,
-            "num_ctx": 4096,
-            "top_p": 0.8
-        }
-    }
-
-    request = urllib.request.Request(
-        OLLAMA_URL,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST"
+    return generate_ai_json(
+        prompt,
+        max_completion_tokens=1800
     )
 
-    try:
-        with urllib.request.urlopen(request, timeout=240) as response:
-            result = json.loads(response.read().decode("utf-8"))
 
-        ai_text = result.get("response", "").strip()
-
-        if not ai_text:
-            raise ValueError("The AI returned an empty response.")
-
-        analysis = json.loads(ai_text)
-
-        return analysis
-
-    except urllib.error.HTTPError as error:
-        error_details = error.read().decode("utf-8", errors="ignore")
-        raise ValueError(
-            f"Ollama error ({error.code}): {error_details[:300]}"
-        ) from error
-
-    except urllib.error.URLError as error:
-        raise ValueError(
-            "Cannot connect to Ollama. Make sure Ollama is running."
-        ) from error
-
-    except json.JSONDecodeError as error:
-        raise ValueError(
-            "AI returned invalid JSON. Please try analyzing again."
-        ) from error
-
-    except TimeoutError as error:
-        raise ValueError(
-            "Resume analysis timed out. Please try again."
-        ) from error
-
+# ------------------------------------------
+# PDF RESUME ANALYSIS
+# ------------------------------------------
 
 def analyze_resume(file_content: bytes):
 
     try:
         pdf = PdfReader(BytesIO(file_content))
 
+        if pdf.is_encrypted:
+            raise ValueError("Password-protected PDFs are not supported.")
+
         extracted_text = ""
 
         for page in pdf.pages:
             extracted_text += (page.extract_text() or "") + "\n"
+
+    except ValueError:
+        raise
 
     except Exception as error:
         raise ValueError(
@@ -199,10 +169,8 @@ def analyze_resume(file_content: bytes):
 
     word_count = len(extracted_text.split())
 
-    # Limit input size to reduce AI processing time.
     resume_for_ai = extracted_text[:5000]
 
-    # Generate personalized AI career analysis.
     ai_analysis = get_ai_analysis(
         resume_for_ai,
         matched_skills

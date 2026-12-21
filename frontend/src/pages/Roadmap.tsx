@@ -87,38 +87,43 @@ export default function Roadmap() {
     return (
         <div className="space-y-8">
 
+            {/* PAGE HEADER */}
             <div>
-                <div className="mb-3 flex items-center gap-2 text-blue-400">
+                <div className="mb-3 flex items-center gap-2 text-blue-500 dark:text-blue-400">
                     <Map size={20} />
                     <span className="text-sm font-semibold uppercase tracking-wider">
                         Career Development
                     </span>
                 </div>
 
-                <h1 className="text-3xl font-bold text-white">
+                <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
                     Your Learning Roadmap
                 </h1>
 
-                <p className="mt-2 text-slate-400">
+                <p className="mt-2 text-slate-600 dark:text-slate-400">
                     Turn your skill gaps into a step-by-step learning journey.
                 </p>
             </div>
 
-            <section className="rounded-2xl border border-slate-800 bg-[#0b1425] p-6">
-                <h2 className="mb-5 text-lg font-semibold text-white">
+            {/* ROADMAP FORM */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
+
+                <h2 className="mb-5 text-lg font-semibold text-slate-900 dark:text-white">
                     Create Your Roadmap
                 </h2>
 
                 <div className="grid gap-5 md:grid-cols-2">
+
+                    {/* CAREER SELECT */}
                     <div>
-                        <label className="mb-2 block text-sm text-slate-300">
+                        <label className="mb-2 block text-sm text-slate-700 dark:text-slate-300">
                             Target Career
                         </label>
 
                         <select
                             value={career}
                             onChange={(event) => setCareer(event.target.value)}
-                            className="w-full rounded-xl border border-slate-700 bg-[#080d19] p-3 text-white outline-none focus:border-blue-500"
+                            className="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#080d19] dark:text-white"
                         >
                             {careers.map((item) => (
                                 <option key={item} value={item}>
@@ -128,8 +133,9 @@ export default function Roadmap() {
                         </select>
                     </div>
 
+                    {/* EXISTING SKILLS */}
                     <div>
-                        <label className="mb-2 block text-sm text-slate-300">
+                        <label className="mb-2 block text-sm text-slate-700 dark:text-slate-300">
                             Your Existing Skills
                         </label>
 
@@ -137,19 +143,20 @@ export default function Roadmap() {
                             value={skills}
                             onChange={(event) => setSkills(event.target.value)}
                             placeholder="Python, Excel, HTML"
-                            className="w-full rounded-xl border border-slate-700 bg-[#080d19] p-3 text-white outline-none placeholder:text-slate-500 focus:border-blue-500"
+                            className="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 dark:border-slate-700 dark:bg-[#080d19] dark:text-white dark:placeholder:text-slate-500"
                         />
                     </div>
+
                 </div>
 
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                     Separate skills with commas. Leave empty if you are starting from scratch.
                 </p>
 
                 <button
                     onClick={generateRoadmap}
                     disabled={loading || careers.length === 0}
-                    className="mt-6 flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50"
+                    className="mt-6 flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {loading ? (
                         <>
@@ -165,130 +172,174 @@ export default function Roadmap() {
                 </button>
 
                 {error && (
-                    <p className="mt-4 flex items-center gap-2 text-sm text-red-400">
+                    <p className="mt-4 flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
                         <AlertCircle size={16} />
                         {error}
                     </p>
                 )}
+
             </section>
 
+            {/* GENERATED ROADMAP */}
             {plan && (
                 <>
+
+                    {/* SUMMARY CARDS */}
                     <section className="grid gap-4 md:grid-cols-3">
-                        <div className="rounded-2xl border border-slate-800 bg-[#0b1425] p-5">
-                            <Target className="mb-3 text-blue-400" />
-                            <p className="text-sm text-slate-400">Target Career</p>
-                            <h3 className="mt-1 text-lg font-bold text-white">
+
+                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
+                            <Target className="mb-3 text-blue-500 dark:text-blue-400" />
+                            <p className="text-sm text-slate-600 dark:text-slate-400">
+                                Target Career
+                            </p>
+                            <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
                                 {plan.career}
                             </h3>
                         </div>
 
-                        <div className="rounded-2xl border border-slate-800 bg-[#0b1425] p-5">
-                            <TrendingUp className="mb-3 text-emerald-400" />
-                            <p className="text-sm text-slate-400">Current Skill Match</p>
-                            <h3 className="mt-1 text-2xl font-bold text-white">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
+                            <TrendingUp className="mb-3 text-emerald-500 dark:text-emerald-400" />
+                            <p className="text-sm text-slate-600 dark:text-slate-400">
+                                Current Skill Match
+                            </p>
+                            <h3 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
                                 {plan.current_match_percentage}%
                             </h3>
                         </div>
 
-                        <div className="rounded-2xl border border-slate-800 bg-[#0b1425] p-5">
-                            <BookOpen className="mb-3 text-purple-400" />
-                            <p className="text-sm text-slate-400">Learning Steps</p>
-                            <h3 className="mt-1 text-2xl font-bold text-white">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
+                            <BookOpen className="mb-3 text-purple-500 dark:text-purple-400" />
+                            <p className="text-sm text-slate-600 dark:text-slate-400">
+                                Learning Steps
+                            </p>
+                            <h3 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
                                 {plan.total_steps}
                             </h3>
                         </div>
+
                     </section>
 
-                    <section className="rounded-2xl border border-slate-800 bg-[#0b1425] p-6">
+                    {/* LEARNING PROGRESS */}
+                    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
+
                         <div className="mb-4 flex items-center justify-between">
-                            <h2 className="text-lg font-semibold text-white">
+                            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
                                 Learning Progress
                             </h2>
-                            <span className="font-bold text-blue-400">
+
+                            <span className="font-bold text-blue-600 dark:text-blue-400">
                                 {progress}%
                             </span>
                         </div>
 
-                        <div className="h-3 overflow-hidden rounded-full bg-slate-800">
+                        <div className="h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                             <div
                                 className="h-full rounded-full bg-blue-500 transition-all duration-500"
                                 style={{ width: `${progress}%` }}
                             />
                         </div>
 
-                        <p className="mt-3 text-sm text-slate-400">
+                        <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
                             {completedSteps.length} of {plan.total_steps} steps completed
                         </p>
+
                     </section>
 
+                    {/* LEARNING JOURNEY */}
                     <section className="space-y-4">
-                        <h2 className="text-xl font-bold text-white">
+
+                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                             Your Learning Journey
                         </h2>
 
                         {plan.roadmap.length === 0 ? (
-                            <div className="rounded-2xl border border-slate-800 bg-[#0b1425] p-6 text-center">
-                                <CheckCircle2 className="mx-auto mb-3 text-emerald-400" size={32} />
-                                <p className="font-semibold text-white">
+
+                            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
+                                <CheckCircle2
+                                    className="mx-auto mb-3 text-emerald-500 dark:text-emerald-400"
+                                    size={32}
+                                />
+
+                                <p className="font-semibold text-slate-900 dark:text-white">
                                     You already match all required skills!
                                 </p>
-                                <p className="mt-2 text-sm text-slate-400">
+
+                                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                                     Explore advanced projects to continue improving.
                                 </p>
                             </div>
+
                         ) : (
+
                             plan.roadmap.map((item) => {
                                 const completed = completedSteps.includes(item.step)
 
                                 return (
                                     <div
                                         key={item.step}
-                                        className="flex gap-4 rounded-2xl border border-slate-800 bg-[#0b1425] p-5"
+                                        className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]"
                                     >
+
                                         <button
                                             onClick={() => toggleStep(item.step)}
-                                            className="mt-1 shrink-0 text-blue-400"
+                                            className="mt-1 shrink-0 text-blue-600 dark:text-blue-400"
+                                            aria-label={completed ? 'Mark as incomplete' : 'Mark as completed'}
                                         >
                                             {completed ? (
-                                                <CheckCircle2 size={25} className="text-emerald-400" />
+                                                <CheckCircle2
+                                                    size={25}
+                                                    className="text-emerald-500 dark:text-emerald-400"
+                                                />
                                             ) : (
                                                 <Circle size={25} />
                                             )}
                                         </button>
 
                                         <div className="flex-1">
+
                                             <div className="flex flex-wrap items-center gap-3">
-                                                <span className="rounded-lg bg-blue-500/10 px-3 py-1 text-xs font-bold text-blue-400">
+
+                                                <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
                                                     STEP {item.step}
                                                 </span>
 
-                                                <h3 className={`font-semibold ${completed
-                                                        ? 'text-emerald-400 line-through'
-                                                        : 'text-white'
-                                                    }`}>
+                                                <h3
+                                                    className={`font-semibold ${completed
+                                                            ? 'text-emerald-600 line-through dark:text-emerald-400'
+                                                            : 'text-slate-900 dark:text-white'
+                                                        }`}
+                                                >
                                                     {item.skill}
                                                 </h3>
+
                                             </div>
 
-                                            <p className="mt-3 text-sm leading-6 text-slate-400">
+                                            <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-400">
                                                 {item.description}
                                             </p>
 
                                             <button
                                                 onClick={() => toggleStep(item.step)}
-                                                className="mt-4 text-sm font-medium text-blue-400 hover:text-blue-300"
+                                                className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                                             >
-                                                {completed ? 'Mark as incomplete' : 'Mark as completed'}
+                                                {completed
+                                                    ? 'Mark as incomplete'
+                                                    : 'Mark as completed'}
                                             </button>
+
                                         </div>
+
                                     </div>
                                 )
                             })
+
                         )}
+
                     </section>
+
                 </>
             )}
+
         </div>
     )
 }

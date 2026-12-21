@@ -1,9 +1,11 @@
 
-from skill_engine import CAREER_SKILLS, analyze_skill_gap
+from services.skill_engine import CAREER_SKILLS, analyze_skill_gap
 
 
-# Defines a suggested learning order for each career.
-# Skills not listed here will be added after the listed skills.
+# ------------------------------------------
+# CAREER LEARNING ORDER
+# ------------------------------------------
+
 LEARNING_ORDER = {
     "Data Analyst": [
         "Excel",
@@ -17,6 +19,7 @@ LEARNING_ORDER = {
         "Communication",
         "Problem Solving",
     ],
+
     "Frontend Developer": [
         "HTML",
         "CSS",
@@ -29,6 +32,7 @@ LEARNING_ORDER = {
         "Testing",
         "Problem Solving",
     ],
+
     "Backend Developer": [
         "Python",
         "SQL",
@@ -44,11 +48,19 @@ LEARNING_ORDER = {
 }
 
 
+# ------------------------------------------
+# ROADMAP GENERATION
+# ------------------------------------------
+
 def generate_roadmap(career: str, current_skills: list[str]):
+
     if career not in CAREER_SKILLS:
         return None
 
     analysis = analyze_skill_gap(career, current_skills)
+
+    if analysis is None:
+        return None
 
     missing_skills = analysis["missing_skills"]
 
@@ -59,7 +71,7 @@ def generate_roadmap(career: str, current_skills: list[str]):
         if skill in missing_skills
     ]
 
-    # Add any missing skills not covered by the preferred order.
+    # Add missing skills not covered by the preferred order.
     for skill in missing_skills:
         if skill not in ordered_missing:
             ordered_missing.append(skill)
@@ -67,6 +79,7 @@ def generate_roadmap(career: str, current_skills: list[str]):
     roadmap = []
 
     for index, skill in enumerate(ordered_missing, start=1):
+
         roadmap.append({
             "step": index,
             "skill": skill,

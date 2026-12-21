@@ -1,23 +1,35 @@
 
-import json
+import os
 import re
-from urllib.request import Request, urlopen
-from urllib.error import URLError, HTTPError
+import json
+
+from pathlib import Path
+from dotenv import load_dotenv
+from groq import Groq, APIError, RateLimitError
 
 
 # ------------------------------------------
-# OLLAMA CONFIGURATION
+# ENVIRONMENT CONFIGURATION
 # ------------------------------------------
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
-MODEL_NAME = "qwen2.5:3b"
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
-# Keep the model loaded for 10 minutes after a request.
-KEEP_ALIVE = "10m"
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+
+MODEL_NAME = "openai/gpt-oss-20b"
+
+if not GROQ_API_KEY:
+    raise RuntimeError(
+        "GROQ_API_KEY is missing. Add it to backend/.env "
+        "or configure it in your deployment environment."
+    )
+
+client = Groq(api_key=GROQ_API_KEY)
 
 
 # ------------------------------------------
-# SHORT, CLEAR SYSTEM PROMPT
+# SYSTEM PROMPT
 # ------------------------------------------
 
 SYSTEM_PROMPT = """
@@ -47,34 +59,15 @@ TANGLISH:
 - Do not produce unnatural word-for-word translations.
 - Keep technical terms in English.
 
-Examples:
-
-User: Enakku software developer aaganum.
-Assistant: Kandippa! First oru programming language choose pannunga.
-Python illa JavaScript la start pannalaam.
-
-User: Resume improve panna enna pannanum?
-Assistant: Unga resume la skills, projects, education and experience
-clear ah mention pannunga. Achievements irundha numbers use panni
-highlight pannunga.
-
-User: How do I become a data analyst?
-Assistant: Start with Excel and SQL, then learn Power BI or Tableau.
-Build a few practical projects to demonstrate your skills.
-
-User: Python eppadi learn panradhu?
-Assistant: First Python basics la irundhu start pannunga.
-Variables, loops and functions practice pannunga.
-
 CAREER EXPERTISE:
-- Career guidance
-- Resume improvement
-- Skill gap analysis
-- Programming
-- Learning roadmaps
-- Interview preparation
-- Job preparation
-- Projects and certifications
+- Career guidance across different industries.
+- Resume improvement.
+- Skill gap analysis.
+- Learning roadmaps.
+- Interview preparation.
+- Job preparation.
+- Projects and certifications.
+- Education and qualification guidance.
 
 ANSWER RULES:
 - Answer the actual question directly.
@@ -84,6 +77,8 @@ ANSWER RULES:
 - Do not repeat information.
 - Never invent facts or qualifications.
 - Never guarantee employment.
+- Do not claim that a person is eligible for a regulated profession
+  without checking the relevant qualifications and licensing rules.
 - Ask questions only when necessary.
 
 Keep simple answers short. Give detailed answers when requested.
@@ -144,7 +139,6 @@ TANGLISH_WORDS = {
 
 def detect_language_hint(message: str) -> str:
 
-    # First check Unicode writing systems.
     for language, (start, end) in SCRIPT_RANGES.items():
         if any(start <= ord(char) <= end for char in message):
             return language
@@ -152,7 +146,6 @@ def detect_language_hint(message: str) -> str:
     words = re.findall(r"[a-zA-Z]+", message.lower())
     word_set = set(words)
 
-    # Strong Tamil transliteration indicators.
     strong_tanglish = {
         "enakku", "ennaku", "enaku", "aaganum",
         "pannunga", "sollunga", "theriyala",
@@ -169,11 +162,9 @@ def detect_language_hint(message: str) -> str:
 
     matches = word_set.intersection(TANGLISH_WORDS)
 
-    # Multiple Tamil transliteration words indicate Tanglish.
     if len(matches) >= 2:
         return "Tanglish"
 
-    # Otherwise, default to English for Latin-script input.
     return "English"
 
 
@@ -211,12 +202,12 @@ def clean_history(history):
 
 
 # ------------------------------------------
-# AI RESPONSE GENERATION
+# AI CHAT RESPONSE GENERATION
 # ------------------------------------------
 
 def generate_ai_response(message: str, history: list = None):
 
-    if not message or not message.strip():
+    if not isinstance(message, str) or not message.strip():
         raise ValueError("Message cannot be empty.")
 
     message = message.strip()
@@ -246,7 +237,6 @@ Never translate Tanglish into formal Tamil.
         }
     ]
 
-    # Include only the latest four conversation messages.
     messages.extend(clean_history(history))
 
     messages.append({
@@ -254,53 +244,110 @@ Never translate Tanglish into formal Tamil.
         "content": message
     })
 
-    payload = {
-        "model": MODEL_NAME,
-        "messages": messages,
-        "stream": False,
-        "keep_alive": KEEP_ALIVE,
-        "options": {
-            "temperature": 0.2,
-            "num_predict": 180,
-            "num_ctx": 4096,
-            "top_p": 0.85
-        }
-    }
-
-    request = Request(
-        OLLAMA_URL,
-        data=json.dumps(
-            payload,
-            ensure_ascii=False
-        ).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
-
     try:
-        with urlopen(request, timeout=180) as response:
-            result = json.loads(
-                response.read().decode("utf-8")
-            )
 
-        reply = result.get("message", {}).get("content", "")
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=messages,
+            temperature=0.2,
+            max_completion_tokens=800,
+        )
+
+        reply = response.choices[0].message.content
 
         if not reply or not reply.strip():
             raise RuntimeError("The AI returned an empty response.")
 
         return reply.strip()
 
-    except HTTPError as error:
+    except RateLimitError as error:
+
         raise RuntimeError(
-            f"Ollama HTTP error: {error.code}"
+            "CareerMate AI has reached its free usage limit. "
+            "Please try again later."
         ) from error
 
-    except URLError as error:
+    except APIError as error:
+
         raise RuntimeError(
-            "Cannot connect to Ollama. Make sure Ollama is running."
+            f"Groq AI service error: {error}"
         ) from error
 
-    except (KeyError, json.JSONDecodeError) as error:
+    except Exception as error:
+
         raise RuntimeError(
-            "Could not read the AI response."
+            f"Could not generate an AI response: {error}"
+        ) from error
+
+
+# ------------------------------------------
+# AI JSON GENERATION
+# Used by Resume Analyzer and other AI modules
+# ------------------------------------------
+
+def generate_ai_json(
+    prompt: str,
+    max_completion_tokens: int = 1800
+):
+
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("AI prompt cannot be empty.")
+
+    try:
+
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are CareerMate. Follow the user's "
+                        "instructions and return only valid JSON. "
+                        "Do not use Markdown code fences or add "
+                        "text outside the JSON object."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.1,
+            max_completion_tokens=max_completion_tokens,
+            response_format={"type": "json_object"}
+        )
+
+        content = response.choices[0].message.content
+
+        if not content or not content.strip():
+            raise ValueError(
+                "The AI returned an empty JSON response."
+            )
+
+        result = json.loads(content)
+
+        if not isinstance(result, dict):
+            raise ValueError(
+                "The AI response must be a JSON object."
+            )
+
+        return result
+
+    except RateLimitError as error:
+
+        raise RuntimeError(
+            "CareerMate AI has reached its free usage limit. "
+            "Please try again later."
+        ) from error
+
+    except APIError as error:
+
+        raise RuntimeError(
+            f"Groq AI service error: {error}"
+        ) from error
+
+    except json.JSONDecodeError as error:
+
+        raise ValueError(
+            "AI returned invalid JSON. Please try again."
         ) from error

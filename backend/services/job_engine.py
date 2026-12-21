@@ -1,10 +1,10 @@
 
-from skill_engine import analyze_skill_gap
+from services.skill_engine import analyze_skill_gap
 
 
 def recommend_jobs(career, current_skills):
     """
-    Recommend a career-aligned job role using the shared skill database.
+    Recommend career-aligned job roles using the shared skill database.
     """
 
     analysis = analyze_skill_gap(career, current_skills)
