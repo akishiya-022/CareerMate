@@ -1,0 +1,294 @@
+
+import { useEffect, useState } from 'react'
+import {
+    Map,
+    Target,
+    CheckCircle2,
+    Circle,
+    BookOpen,
+    TrendingUp,
+    Loader2,
+    AlertCircle,
+} from 'lucide-react'
+import api from '../services/api'
+
+type RoadmapStep = {
+    step: number
+    skill: string
+    status: string
+    description: string
+}
+
+type LearningPlan = {
+    career: string
+    current_match_percentage: number
+    total_steps: number
+    roadmap: RoadmapStep[]
+}
+
+export default function Roadmap() {
+    const [careers, setCareers] = useState<string[]>([])
+    const [career, setCareer] = useState('Data Analyst')
+    const [skills, setSkills] = useState('')
+    const [plan, setPlan] = useState<LearningPlan | null>(null)
+    const [completedSteps, setCompletedSteps] = useState<number[]>([])
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+
+    useEffect(() => {
+        api.get('/careers')
+            .then((response) => {
+                setCareers(response.data.careers)
+            })
+            .catch(() => {
+                setError('Unable to load careers. Check your backend.')
+            })
+    }, [])
+
+    async function generateRoadmap() {
+        setLoading(true)
+        setError('')
+        setPlan(null)
+        setCompletedSteps([])
+
+        try {
+            const response = await api.post('/roadmap', {
+                career,
+                current_skills: skills
+                    .split(',')
+                    .map((skill) => skill.trim())
+                    .filter(Boolean),
+            })
+
+            setPlan(response.data.learning_plan)
+        } catch (err: any) {
+            setError(
+                err.response?.data?.detail ||
+                'Unable to generate your learning roadmap.'
+            )
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    function toggleStep(step: number) {
+        setCompletedSteps((previous) =>
+            previous.includes(step)
+                ? previous.filter((item) => item !== step)
+                : [...previous, step]
+        )
+    }
+
+    const progress =
+        plan && plan.total_steps > 0
+            ? Math.round((completedSteps.length / plan.total_steps) * 100)
+            : 0
+
+    return (
+        <div className="space-y-8">
+
+            <div>
+                <div className="mb-3 flex items-center gap-2 text-blue-400">
+                    <Map size={20} />
+                    <span className="text-sm font-semibold uppercase tracking-wider">
+                        Career Development
+                    </span>
+                </div>
+
+                <h1 className="text-3xl font-bold text-white">
+                    Your Learning Roadmap
+                </h1>
+
+                <p className="mt-2 text-slate-400">
+                    Turn your skill gaps into a step-by-step learning journey.
+                </p>
+            </div>
+
+            <section className="rounded-2xl border border-slate-800 bg-[#0b1425] p-6">
+                <h2 className="mb-5 text-lg font-semibold text-white">
+                    Create Your Roadmap
+                </h2>
+
+                <div className="grid gap-5 md:grid-cols-2">
+                    <div>
+                        <label className="mb-2 block text-sm text-slate-300">
+                            Target Career
+                        </label>
+
+                        <select
+                            value={career}
+                            onChange={(event) => setCareer(event.target.value)}
+                            className="w-full rounded-xl border border-slate-700 bg-[#080d19] p-3 text-white outline-none focus:border-blue-500"
+                        >
+                            {careers.map((item) => (
+                                <option key={item} value={item}>
+                                    {item}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="mb-2 block text-sm text-slate-300">
+                            Your Existing Skills
+                        </label>
+
+                        <input
+                            value={skills}
+                            onChange={(event) => setSkills(event.target.value)}
+                            placeholder="Python, Excel, HTML"
+                            className="w-full rounded-xl border border-slate-700 bg-[#080d19] p-3 text-white outline-none placeholder:text-slate-500 focus:border-blue-500"
+                        />
+                    </div>
+                </div>
+
+                <p className="mt-3 text-xs text-slate-500">
+                    Separate skills with commas. Leave empty if you are starting from scratch.
+                </p>
+
+                <button
+                    onClick={generateRoadmap}
+                    disabled={loading || careers.length === 0}
+                    className="mt-6 flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50"
+                >
+                    {loading ? (
+                        <>
+                            <Loader2 size={18} className="animate-spin" />
+                            Generating...
+                        </>
+                    ) : (
+                        <>
+                            <Target size={18} />
+                            Generate My Roadmap
+                        </>
+                    )}
+                </button>
+
+                {error && (
+                    <p className="mt-4 flex items-center gap-2 text-sm text-red-400">
+                        <AlertCircle size={16} />
+                        {error}
+                    </p>
+                )}
+            </section>
+
+            {plan && (
+                <>
+                    <section className="grid gap-4 md:grid-cols-3">
+                        <div className="rounded-2xl border border-slate-800 bg-[#0b1425] p-5">
+                            <Target className="mb-3 text-blue-400" />
+                            <p className="text-sm text-slate-400">Target Career</p>
+                            <h3 className="mt-1 text-lg font-bold text-white">
+                                {plan.career}
+                            </h3>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-800 bg-[#0b1425] p-5">
+                            <TrendingUp className="mb-3 text-emerald-400" />
+                            <p className="text-sm text-slate-400">Current Skill Match</p>
+                            <h3 className="mt-1 text-2xl font-bold text-white">
+                                {plan.current_match_percentage}%
+                            </h3>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-800 bg-[#0b1425] p-5">
+                            <BookOpen className="mb-3 text-purple-400" />
+                            <p className="text-sm text-slate-400">Learning Steps</p>
+                            <h3 className="mt-1 text-2xl font-bold text-white">
+                                {plan.total_steps}
+                            </h3>
+                        </div>
+                    </section>
+
+                    <section className="rounded-2xl border border-slate-800 bg-[#0b1425] p-6">
+                        <div className="mb-4 flex items-center justify-between">
+                            <h2 className="text-lg font-semibold text-white">
+                                Learning Progress
+                            </h2>
+                            <span className="font-bold text-blue-400">
+                                {progress}%
+                            </span>
+                        </div>
+
+                        <div className="h-3 overflow-hidden rounded-full bg-slate-800">
+                            <div
+                                className="h-full rounded-full bg-blue-500 transition-all duration-500"
+                                style={{ width: `${progress}%` }}
+                            />
+                        </div>
+
+                        <p className="mt-3 text-sm text-slate-400">
+                            {completedSteps.length} of {plan.total_steps} steps completed
+                        </p>
+                    </section>
+
+                    <section className="space-y-4">
+                        <h2 className="text-xl font-bold text-white">
+                            Your Learning Journey
+                        </h2>
+
+                        {plan.roadmap.length === 0 ? (
+                            <div className="rounded-2xl border border-slate-800 bg-[#0b1425] p-6 text-center">
+                                <CheckCircle2 className="mx-auto mb-3 text-emerald-400" size={32} />
+                                <p className="font-semibold text-white">
+                                    You already match all required skills!
+                                </p>
+                                <p className="mt-2 text-sm text-slate-400">
+                                    Explore advanced projects to continue improving.
+                                </p>
+                            </div>
+                        ) : (
+                            plan.roadmap.map((item) => {
+                                const completed = completedSteps.includes(item.step)
+
+                                return (
+                                    <div
+                                        key={item.step}
+                                        className="flex gap-4 rounded-2xl border border-slate-800 bg-[#0b1425] p-5"
+                                    >
+                                        <button
+                                            onClick={() => toggleStep(item.step)}
+                                            className="mt-1 shrink-0 text-blue-400"
+                                        >
+                                            {completed ? (
+                                                <CheckCircle2 size={25} className="text-emerald-400" />
+                                            ) : (
+                                                <Circle size={25} />
+                                            )}
+                                        </button>
+
+                                        <div className="flex-1">
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                <span className="rounded-lg bg-blue-500/10 px-3 py-1 text-xs font-bold text-blue-400">
+                                                    STEP {item.step}
+                                                </span>
+
+                                                <h3 className={`font-semibold ${completed
+                                                        ? 'text-emerald-400 line-through'
+                                                        : 'text-white'
+                                                    }`}>
+                                                    {item.skill}
+                                                </h3>
+                                            </div>
+
+                                            <p className="mt-3 text-sm leading-6 text-slate-400">
+                                                {item.description}
+                                            </p>
+
+                                            <button
+                                                onClick={() => toggleStep(item.step)}
+                                                className="mt-4 text-sm font-medium text-blue-400 hover:text-blue-300"
+                                            >
+                                                {completed ? 'Mark as incomplete' : 'Mark as completed'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )
+                            })
+                        )}
+                    </section>
+                </>
+            )}
+        </div>
+    )
+}

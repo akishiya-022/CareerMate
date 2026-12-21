@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* Tailwind CSS v4 dark mode support */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* LIGHT THEME */
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  color-scheme: light;
+
+  --app-bg: #f5f7fc;
+  --app-text: #172033;
+
+  --panel-bg: #ffffff;
+  --panel-border: #e5eaf3;
+
+  --muted-text: #64748b;
+
+  --input-bg: #ffffff;
+  --input-text: #172033;
+  --input-border: #cbd5e1;
+  --input-placeholder: #64748b;
+}
+
+/* DARK THEME */
+:root.dark {
+  color-scheme: dark;
+
+  --app-bg: #080d19;
+  --app-text: #e5edf9;
+
+  --panel-bg: #111b2f;
+  --panel-border: rgba(96, 165, 250, 0.2);
+
+  --muted-text: #94a3b8;
+
+  --input-bg: #172338;
+  --input-text: #f8fafc;
+  --input-border: #475569;
+  --input-placeholder: #aab8cc;
+}
+
+/* GLOBAL RESET */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+
+  background: var(--app-bg);
+  color: var(--app-text);
+
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+/* FORM ELEMENTS */
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* INPUT AND TEXTAREA VISIBILITY */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+textarea,
+select {
+  background-color: var(--input-bg);
+  color: var(--input-text);
+  border-color: var(--input-border);
+  caret-color: #2563eb;
+}
+
+/* Placeholder visibility */
+input::placeholder,
+textarea::placeholder {
+  color: var(--input-placeholder);
+  opacity: 1;
+}
+
+/* Focus visibility */
+input:focus,
+textarea:focus,
+select:focus {
+  outline-color: #3b82f6;
+}
+
+/* Dropdown options */
+select option {
+  background-color: var(--input-bg);
+  color: var(--input-text);
+}
+
+/* Text selection */
+::selection {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* PANELS */
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+}
+
+/* SHADOW */
+.glow {
+  box-shadow: 0 0 30px rgba(37, 99, 235, 0.12);
+}
+
+/* ANIMATION */
+@keyframes cm-float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-cm-float {
+  animation: cm-float 2.5s ease-in-out infinite;
+}
