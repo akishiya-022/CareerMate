@@ -1,7 +1,7 @@
 
 import RobotMascot from '../components/RobotMascot'
 import { useState } from 'react'
-import { Send, Sparkles, RotateCcw, Bot, User, LoaderCircle } from 'lucide-react'
+import { Send, RotateCcw, Bot, User, LoaderCircle } from 'lucide-react'
 import api from '../services/api'
 
 type Message = {
@@ -131,8 +131,8 @@ export default function Chat() {
 
                             <div
                                 className={`max-w-[85%] rounded-2xl p-4 text-sm leading-7 ${message.role === 'user'
-                                        ? 'bg-blue-600 text-white'
-                                        : 'border border-slate-700 bg-slate-900 text-slate-200'
+                                    ? 'bg-blue-600 text-white'
+                                    : 'border border-slate-700 bg-slate-900 text-slate-200'
                                     }`}
                             >
                                 <div className="mb-1 flex items-center gap-2 text-xs font-semibold opacity-70">
