@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard'
 import Chat from './pages/Chat'
 import Assessment from './pages/Assessment'
 import Welcome from './pages/Welcome'
+import ResetPassword from './pages/ResetPassword'
 import Skills from './pages/Skills'
 import Roadmap from './pages/Roadmap'
 import Resume from './pages/Resume'
@@ -21,6 +22,7 @@ export default function App() {
       {/* Public pages */}
       <Route path="/" element={<Welcome />} />
       <Route path="/welcome" element={<Welcome />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* Protected application pages */}
       <Route element={<ProtectedRoute />}>
