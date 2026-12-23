@@ -1,9 +1,19 @@
-import sys
 
-print("CAREERMATE PYTHON VERSION:", sys.version)
+import os
+import hmac
+from contextlib import asynccontextmanager
+
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from starlette.responses import JSONResponse
+
+# Load environment variables before importing the MCP server.
+load_dotenv()
+
+from mcp.server.transport_security import TransportSecuritySettings
+from mcp_server import mcp
 
 from services.job_engine import recommend_jobs
 from services.skill_engine import analyze_skill_gap, get_available_careers
@@ -14,10 +24,83 @@ from services.ai_service import generate_ai_response
 from services.assessment_engine import assess_career
 
 
+# MCP AUTHENTICATION
+
+MCP_AUTH_TOKEN = os.getenv("MCP_AUTH_TOKEN")
+
+
+class MCPBearerAuthMiddleware:
+    """Protect the MCP endpoint using a Bearer token."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        if not MCP_AUTH_TOKEN:
+            response = JSONResponse(
+                status_code=503,
+                content={"detail": "MCP authentication is not configured."}
+            )
+            await response(scope, receive, send)
+            return
+
+        authorization = None
+
+        for name, value in scope.get("headers", []):
+            if name.lower() == b"authorization":
+                authorization = value.decode("latin-1")
+                break
+
+        expected = f"Bearer {MCP_AUTH_TOKEN}"
+
+        if (
+            authorization is None
+            or not hmac.compare_digest(authorization, expected)
+        ):
+            response = JSONResponse(
+                status_code=401,
+                content={"detail": "Unauthorized. Valid Bearer token required."}
+            )
+            await response(scope, receive, send)
+            return
+
+        await self.app(scope, receive, send)
+
+
+# MCP SERVER CONFIGURATION
+
+mcp_http_app = mcp.streamable_http_app(
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=[
+            "127.0.0.1:8000",
+            "localhost:8000",
+            "127.0.0.1:*",
+            "localhost:*",
+            "careermate-1.onrender.com",
+            "careermate-1.onrender.com:*"
+        ]
+    )
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with mcp.session_manager.run():
+        yield
+
+
+# FASTAPI APPLICATION
+
 app = FastAPI(
     title="CareerMate API",
     description="Backend API for the CareerMate AI Career Guide",
-    version="2.0.0"
+    version="2.0.0",
+    lifespan=lifespan
 )
 
 
@@ -308,3 +391,12 @@ def get_job_recommendations(request: JobRecommendationRequest):
         "career": request.career,
         "recommendations": recommendations
     }
+
+
+# MOUNT PROTECTED MCP SERVER
+# Keep this AFTER all existing API routes.
+
+app.mount(
+    "/",
+    MCPBearerAuthMiddleware(mcp_http_app)
+)
