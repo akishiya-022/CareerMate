@@ -6,3 +6,4 @@ pypdf
 requests
 groq
 python-dotenv
+mcp[cli]>=2,<3
