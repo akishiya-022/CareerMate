@@ -2,6 +2,7 @@
 import os
 import hmac
 from contextlib import asynccontextmanager
+from typing import Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, UploadFile, File
@@ -9,7 +10,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.responses import JSONResponse
 
-# Load environment variables before importing the MCP server.
 load_dotenv()
 
 from mcp.server.transport_security import TransportSecuritySettings
@@ -19,52 +19,62 @@ from services.job_engine import recommend_jobs
 from services.skill_engine import analyze_skill_gap, get_available_careers
 from services.roadmap_engine import generate_roadmap
 from services.resume_engine import analyze_resume
-from services.interview_engine import get_interview_questions, evaluate_answer
+
+from services.interview_engine import (
+    get_interview_questions,
+    generate_multiple_choice_questions,
+    evaluate_answer,
+)
+
 from services.ai_service import generate_ai_response
 from services.assessment_engine import assess_career
 
+from services.conversational_interview_engine import (
+    start_conversational_interview,
+    continue_conversational_interview,
+)
 
-# MCP AUTHENTICATION
 
-MCP_AUTH_TOKEN = os.getenv("MCP_AUTH_TOKEN")
-
+# --------------------------------------------------
+# MCP AUTHENTICATION MIDDLEWARE
+# --------------------------------------------------
 
 class MCPBearerAuthMiddleware:
-    """Protect the MCP endpoint using a Bearer token."""
-
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
-        if not MCP_AUTH_TOKEN:
+        expected_token = os.getenv("MCP_AUTH_TOKEN")
+
+        if not expected_token:
             response = JSONResponse(
                 status_code=503,
-                content={"detail": "MCP authentication is not configured."}
+                content={"detail": "MCP authentication is not configured."},
             )
             await response(scope, receive, send)
             return
 
-        authorization = None
+        headers = dict(scope.get("headers", []))
+        auth_header = headers.get(b"authorization", b"").decode()
 
-        for name, value in scope.get("headers", []):
-            if name.lower() == b"authorization":
-                authorization = value.decode("latin-1")
-                break
-
-        expected = f"Bearer {MCP_AUTH_TOKEN}"
-
-        if (
-            authorization is None
-            or not hmac.compare_digest(authorization, expected)
-        ):
+        if not auth_header.startswith("Bearer "):
             response = JSONResponse(
                 status_code=401,
-                content={"detail": "Unauthorized. Valid Bearer token required."}
+                content={"detail": "Missing or invalid authorization token."},
+            )
+            await response(scope, receive, send)
+            return
+
+        provided_token = auth_header.replace("Bearer ", "", 1)
+
+        if not hmac.compare_digest(provided_token, expected_token):
+            response = JSONResponse(
+                status_code=401,
+                content={"detail": "Invalid authorization token."},
             )
             await response(scope, receive, send)
             return
@@ -72,21 +82,31 @@ class MCPBearerAuthMiddleware:
         await self.app(scope, receive, send)
 
 
-# MCP SERVER CONFIGURATION
+# --------------------------------------------------
+# MCP TRANSPORT SECURITY CONFIGURATION
+# --------------------------------------------------
 
-mcp_http_app = mcp.streamable_http_app(
-    transport_security=TransportSecuritySettings(
-        allowed_hosts=[
-            "127.0.0.1:8000",
-            "localhost:8000",
-            "127.0.0.1:*",
-            "localhost:*",
-            "careermate-1.onrender.com",
-            "careermate-1.onrender.com:*"
-        ]
-    )
+# Keep this configuration separate from mcp.settings.
+# The installed MCP version does not support assigning
+# transport_security directly to mcp.settings.
+mcp_transport_security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=[
+        "127.0.0.1:8000",
+        "localhost:8000",
+        "127.0.0.1:*",
+        "localhost:*",
+        "careermate-1.onrender.com",
+        "careermate-1.onrender.com:*",
+        "careermate-rwgg.onrender.com",
+        "careermate-rwgg.onrender.com:*",
+    ],
 )
 
+
+# --------------------------------------------------
+# APPLICATION LIFESPAN
+# --------------------------------------------------
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -94,24 +114,28 @@ async def lifespan(app: FastAPI):
         yield
 
 
+# --------------------------------------------------
 # FASTAPI APPLICATION
+# --------------------------------------------------
 
 app = FastAPI(
     title="CareerMate API",
-    description="Backend API for the CareerMate AI Career Guide",
-    version="2.0.0",
-    lifespan=lifespan
+    description="AI-powered career guidance and interview preparation platform",
+    version="2.2.0",
+    lifespan=lifespan,
 )
 
 
+# --------------------------------------------------
 # CORS CONFIGURATION
+# --------------------------------------------------
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "https://careermate-pqb2.netlify.app"
+        "https://careermate-pqb2.netlify.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -119,284 +143,293 @@ app.add_middleware(
 )
 
 
+# --------------------------------------------------
 # REQUEST MODELS
+# --------------------------------------------------
 
 class AssessmentRequest(BaseModel):
-    answers: list[str] = Field(min_length=5, max_length=5)
+    answers: dict
 
 
 class SkillGapRequest(BaseModel):
     career: str
-    current_skills: list[str] = Field(default_factory=list)
+    current_skills: list[str]
 
 
 class RoadmapRequest(BaseModel):
     career: str
-    current_skills: list[str] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
 
 
-class InterviewEvaluationRequest(BaseModel):
+class InterviewRequest(BaseModel):
     career: str
+    difficulty: str = "Beginner"
+    count: int = 5
+
+
+class MCQRequest(BaseModel):
+    career: str
+    difficulty: str = "Beginner"
+    count: int = 5
+
+
+class EvaluateRequest(BaseModel):
     question: str
     answer: str
+    career: Optional[str] = None
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
-    history: list[dict[str, str]] = Field(default_factory=list)
+    message: str
+    history: Optional[list[dict]] = None
 
 
-class JobRecommendationRequest(BaseModel):
+class JobRequest(BaseModel):
     career: str
-    current_skills: list[str] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
 
 
-# HOME
+class ConversationStartRequest(BaseModel):
+    career: str = Field(min_length=1, max_length=150)
+    difficulty: str = "Beginner"
+    experience: str = Field(min_length=1, max_length=150)
+
+
+class ConversationContinueRequest(BaseModel):
+    career: str = Field(min_length=1, max_length=150)
+    difficulty: str = "Beginner"
+    experience: str = Field(min_length=1, max_length=150)
+    answer: str = Field(min_length=1, max_length=4000)
+    history: list[dict[str, str]] = Field(default_factory=list)
+    question_number: int = Field(ge=1, le=10)
+    max_questions: int = Field(default=5, ge=1, le=10)
+
+
+# --------------------------------------------------
+# BASIC ROUTES
+# --------------------------------------------------
 
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to CareerMate API!",
-        "status": "Backend is running"
+        "message": "Welcome to CareerMate API",
+        "version": "2.2.0",
+        "status": "running",
     }
 
-
-# HEALTH CHECK
 
 @app.get("/health")
-def health_check():
-    return {
-        "status": "healthy",
-        "application": "CareerMate"
-    }
+def health():
+    return {"status": "healthy"}
 
 
+# --------------------------------------------------
 # CAREER ASSESSMENT
+# --------------------------------------------------
 
 @app.post("/assessment")
-def submit_assessment(request: AssessmentRequest):
-
-    if any(not answer.strip() for answer in request.answers):
-        raise HTTPException(
-            status_code=400,
-            detail="All five assessment answers are required."
-        )
-
+def career_assessment(request: AssessmentRequest):
     try:
-        result = assess_career(
-            education=request.answers[0],
-            interests=request.answers[1:3],
-            skills=[request.answers[3]],
-            experience=request.answers[4]
-        )
-
-        return {
-            "status": "success",
-            "answers_received": len(request.answers),
-            "career_analysis": result
-        }
-
-    except (ValueError, RuntimeError) as error:
-        raise HTTPException(status_code=503, detail=str(error))
+        return assess_career(request.answers)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-# AVAILABLE CAREERS
+# --------------------------------------------------
+# CAREER LIST
+# --------------------------------------------------
 
 @app.get("/careers")
 def available_careers():
-    careers = get_available_careers()
-
-    return {
-        "total_careers": len(careers),
-        "careers": careers
-    }
+    try:
+        return get_available_careers()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-# SKILL GAP
+# --------------------------------------------------
+# SKILL GAP ANALYSIS
+# --------------------------------------------------
 
 @app.post("/skill-gap")
-def skill_gap_analysis(request: SkillGapRequest):
-
-    result = analyze_skill_gap(
-        request.career,
-        request.current_skills
-    )
-
-    if result is None:
-        raise HTTPException(status_code=404, detail="Career not found.")
-
-    return {
-        "status": "success",
-        "skill_analysis": result
-    }
+def skill_gap(request: SkillGapRequest):
+    try:
+        return analyze_skill_gap(
+            request.career,
+            request.current_skills,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
+# --------------------------------------------------
 # LEARNING ROADMAP
+# --------------------------------------------------
 
 @app.post("/roadmap")
-def create_learning_roadmap(request: RoadmapRequest):
-
-    result = generate_roadmap(
-        request.career,
-        request.current_skills
-    )
-
-    if result is None:
-        raise HTTPException(status_code=404, detail="Career not found.")
-
-    return {
-        "status": "success",
-        "learning_plan": result
-    }
+def roadmap(request: RoadmapRequest):
+    try:
+        return generate_roadmap(
+            request.career,
+            request.skills,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-# RESUME ANALYZER
+# --------------------------------------------------
+# RESUME ANALYSIS
+# --------------------------------------------------
 
 @app.post("/resume/analyze")
 async def resume_analysis(file: UploadFile = File(...)):
-
     try:
-        if file.content_type != "application/pdf":
+        contents = await file.read()
+
+        if not contents:
             raise HTTPException(
                 status_code=400,
-                detail="Please upload a PDF file."
+                detail="Uploaded file is empty.",
             )
 
-        file_content = await file.read(5 * 1024 * 1024 + 1)
-
-        if not file_content:
-            raise HTTPException(
-                status_code=400,
-                detail="Uploaded file is empty."
-            )
-
-        if len(file_content) > 5 * 1024 * 1024:
-            raise HTTPException(
-                status_code=413,
-                detail="File size must be less than 5 MB."
-            )
-
-        result = analyze_resume(file_content)
-
-        return {
-            "status": "success",
-            "resume_analysis": result
-        }
-
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-
-    finally:
-        await file.close()
-
-
-# MOCK INTERVIEW - QUESTIONS
-
-@app.get("/interview/questions")
-def interview_questions(career: str, difficulty: str = "All"):
-
-    questions = get_interview_questions(career, difficulty)
-
-    if questions is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Career or difficulty level not found."
+        return analyze_resume(
+            contents,
+            file.filename or "resume",
         )
 
-    return {
-        "status": "success",
-        "career": career,
-        "difficulty": difficulty,
-        "total_questions": len(questions),
-        "questions": questions
-    }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-# MOCK INTERVIEW - EVALUATION
+# --------------------------------------------------
+# EXISTING INTERVIEW QUESTIONS
+# --------------------------------------------------
+
+@app.post("/interview/questions")
+def interview_questions(request: InterviewRequest):
+    try:
+        return get_interview_questions(
+            request.career,
+            request.difficulty,
+            request.count,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --------------------------------------------------
+# MULTIPLE CHOICE INTERVIEW
+# --------------------------------------------------
+
+@app.post("/interview/multiple-choice")
+def multiple_choice_interview(request: MCQRequest):
+    try:
+        return generate_multiple_choice_questions(
+            request.career,
+            request.difficulty,
+            request.count,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --------------------------------------------------
+# INTERVIEW EVALUATION
+# --------------------------------------------------
 
 @app.post("/interview/evaluate")
-def interview_evaluation(request: InterviewEvaluationRequest):
-
-    if not request.question.strip() or not request.answer.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="Interview question and answer cannot be empty."
+def interview_evaluation(request: EvaluateRequest):
+    try:
+        return evaluate_answer(
+            request.question,
+            request.answer,
+            request.career,
         )
-
-    result = evaluate_answer(
-        career=request.career,
-        question=request.question,
-        answer=request.answer
-    )
-
-    return {
-        "status": "success",
-        "career": request.career,
-        "question": request.question,
-        "evaluation": result
-    }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-# AI CHAT - GROQ
+# --------------------------------------------------
+# CONVERSATIONAL INTERVIEW - START
+# --------------------------------------------------
+
+@app.post("/interview/conversation/start")
+def start_conversation(request: ConversationStartRequest):
+    try:
+        return start_conversational_interview(
+            career=request.career,
+            difficulty=request.difficulty,
+            experience=request.experience,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --------------------------------------------------
+# CONVERSATIONAL INTERVIEW - CONTINUE
+# --------------------------------------------------
+
+@app.post("/interview/conversation/continue")
+def continue_conversation(request: ConversationContinueRequest):
+    try:
+        return continue_conversational_interview(
+            career=request.career,
+            difficulty=request.difficulty,
+            experience=request.experience,
+            answer=request.answer,
+            history=request.history,
+            question_number=request.question_number,
+            max_questions=request.max_questions,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# --------------------------------------------------
+# AI CHAT
+# --------------------------------------------------
 
 @app.post("/chat")
-def career_chat(request: ChatRequest):
-
-    for item in request.history:
-        if item.get("role") not in ["user", "assistant"]:
-            raise HTTPException(
-                status_code=400,
-                detail="Chat history contains an invalid role."
-            )
-
-        if not item.get("content", "").strip():
-            raise HTTPException(
-                status_code=400,
-                detail="Chat history contains an empty message."
-            )
-
+def chat(request: ChatRequest):
     try:
-        reply = generate_ai_response(
-            message=request.message,
-            history=request.history
-        )
-
         return {
-            "status": "success",
-            "reply": reply,
-            "model": "openai/gpt-oss-20b"
+            "response": generate_ai_response(
+                request.message,
+                request.history,
+            )
         }
-
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-
-    except RuntimeError:
-        raise HTTPException(
-            status_code=503,
-            detail="CareerMate AI is temporarily unavailable. Please try again."
-        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
+# --------------------------------------------------
 # JOB RECOMMENDATIONS
+# --------------------------------------------------
 
 @app.post("/jobs/recommend")
-def get_job_recommendations(request: JobRecommendationRequest):
-
-    recommendations = recommend_jobs(
-        request.career,
-        request.current_skills
-    )
-
-    return {
-        "career": request.career,
-        "recommendations": recommendations
-    }
+def job_recommendations(request: JobRequest):
+    try:
+        return recommend_jobs(
+            request.career,
+            request.skills,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-# MOUNT PROTECTED MCP SERVER
-# Keep this AFTER all existing API routes.
+# --------------------------------------------------
+# MCP SERVER - KEEP AT THE END
+# --------------------------------------------------
+
+mcp_http_app = mcp.streamable_http_app()
 
 app.mount(
     "/",
-    MCPBearerAuthMiddleware(mcp_http_app)
+    MCPBearerAuthMiddleware(mcp_http_app),
 )
