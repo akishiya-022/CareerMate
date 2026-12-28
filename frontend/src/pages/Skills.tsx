@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from 'react'
 import api from '../services/api'
+import { supabase } from '../services/supabase'
+import { useAuth } from '../context/AuthContext'
 import {
     Target,
     CheckCircle2,
@@ -18,6 +20,8 @@ type SkillAnalysis = {
 }
 
 export default function Skills() {
+    const { user } = useAuth()
+
     const [careers, setCareers] = useState<string[]>([])
     const [career, setCareer] = useState('')
     const [skillsInput, setSkillsInput] = useState('')
@@ -55,20 +59,55 @@ export default function Skills() {
             return
         }
 
+        if (!user) {
+            setError('Please log in to analyse and save your skills.')
+            return
+        }
+
         setLoading(true)
         setError('')
         setAnalysis(null)
 
         try {
+            // Get the skill-gap analysis from FastAPI.
             const response = await api.post('/skill-gap', {
                 career,
                 current_skills: currentSkills,
             })
 
-            setAnalysis(response.data.skill_analysis)
+            const skillAnalysis = response.data.skill_analysis as SkillAnalysis
+
+            if (!skillAnalysis) {
+                throw new Error('The backend did not return a skill analysis.')
+            }
+
+            // Display the analysis.
+            setAnalysis(skillAnalysis)
+
+            // Save the analysis in Supabase.
+            const { error: saveError } = await supabase
+                .from('skill_gap_analyses')
+                .insert({
+                    user_id: user.id,
+                    career,
+                    current_skills: currentSkills,
+                    analysis_data: skillAnalysis,
+                })
+
+            if (saveError) {
+                console.error('Skill analysis save error:', saveError)
+                setError(
+                    `Analysis completed, but saving failed: ${saveError.message}`
+                )
+            } else {
+                setError('')
+            }
         } catch (err: any) {
+            console.error('Skill gap analysis error:', err)
+
             setError(
                 err.response?.data?.detail ||
+                err.message ||
                 'Unable to analyse your skills. Please try again.'
             )
         } finally {
@@ -171,6 +210,12 @@ export default function Skills() {
                 {error && (
                     <p className="mt-4 text-sm text-red-400">
                         {error}
+                    </p>
+                )}
+
+                {!error && analysis && (
+                    <p className="mt-4 text-sm text-emerald-400">
+                        Your skill-gap analysis has been saved successfully!
                     </p>
                 )}
             </div>

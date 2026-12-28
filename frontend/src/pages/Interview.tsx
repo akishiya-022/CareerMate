@@ -1,6 +1,9 @@
 
 import { useState } from 'react'
+import type { Json } from '@supabase/supabase-js'
 import api from '../services/api'
+import { supabase } from '../services/supabase'
+import { useAuth } from '../context/AuthContext'
 import {
     Brain,
     ChevronLeft,
@@ -25,6 +28,13 @@ type Evaluation = {
     matched_keywords?: string[]
 }
 
+type InterviewResponse = {
+    question_index: number
+    question: string
+    answer: string
+    evaluation: Evaluation
+}
+
 const careers = [
     'Software Developer',
     'Data Analyst',
@@ -43,6 +53,8 @@ const difficulties = [
 ]
 
 export default function Interview() {
+    const { user } = useAuth()
+
     const [career, setCareer] = useState('Software Developer')
     const [difficulty, setDifficulty] = useState('Advanced')
     const [questions, setQuestions] = useState<InterviewQuestion[]>([])
@@ -52,10 +64,18 @@ export default function Interview() {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
     const [evaluated, setEvaluated] = useState<number[]>([])
+    const [sessionId, setSessionId] = useState<string | null>(null)
+    const [responses, setResponses] = useState<InterviewResponse[]>([])
+    const [saved, setSaved] = useState(false)
 
     const currentQuestion = questions[currentIndex]
 
     const loadQuestions = async () => {
+        if (!user) {
+            setError('Please log in to start an interview.')
+            return
+        }
+
         try {
             setLoading(true)
             setError('')
@@ -64,15 +84,49 @@ export default function Interview() {
             setAnswer('')
             setCurrentIndex(0)
             setEvaluated([])
+            setSessionId(null)
+            setResponses([])
+            setSaved(false)
 
             const response = await api.get('/interview/questions', {
                 params: { career, difficulty },
             })
 
-            setQuestions(response.data.questions)
+            const generatedQuestions = response.data.questions
+
+            if (!Array.isArray(generatedQuestions) || generatedQuestions.length === 0) {
+                throw new Error('The backend did not return any interview questions.')
+            }
+
+            setQuestions(generatedQuestions)
+
+            // Save the interview session and generated questions.
+            const { data, error: saveError } = await supabase
+                .from('interview_sessions')
+                .insert({
+                    user_id: user.id,
+                    career,
+                    difficulty,
+                    questions: generatedQuestions as unknown as Json,
+                    responses: [] as unknown as Json,
+                })
+                .select('id')
+                .single()
+
+            if (saveError) {
+                console.error('Interview session save error:', saveError)
+                setError(
+                    `Questions loaded, but saving the interview failed: ${saveError.message}`
+                )
+                return
+            }
+
+            setSessionId(data.id)
+            setSaved(true)
         } catch (err: any) {
             setError(
                 err.response?.data?.detail ||
+                err.message ||
                 'Unable to load questions. Please check your backend.'
             )
         } finally {
@@ -86,24 +140,79 @@ export default function Interview() {
             return
         }
 
+        if (!sessionId) {
+            setError('Your interview session was not saved. Please start a new interview.')
+            return
+        }
+
+        if (!user) {
+            setError('Please log in again to continue.')
+            return
+        }
+
         try {
             setLoading(true)
             setError('')
 
+            const submittedAnswer = answer.trim()
+
             const response = await api.post('/interview/evaluate', {
                 career,
                 question: currentQuestion.question,
-                answer,
+                answer: submittedAnswer,
             })
 
-            setEvaluation(response.data.evaluation)
+            const result: Evaluation = response.data.evaluation
 
-            if (!evaluated.includes(currentIndex)) {
-                setEvaluated((previous) => [...previous, currentIndex])
+            if (!result) {
+                throw new Error('The backend did not return an evaluation.')
+            }
+
+            const newResponse: InterviewResponse = {
+                question_index: currentIndex,
+                question: currentQuestion.question,
+                answer: submittedAnswer,
+                evaluation: result,
+            }
+
+            // Replace an existing response for this question, if present.
+            const updatedResponses = [
+                ...responses.filter(
+                    (item) => item.question_index !== currentIndex
+                ),
+                newResponse,
+            ]
+
+            // Save the answer and AI evaluation to Supabase.
+            const { error: saveError } = await supabase
+                .from('interview_sessions')
+                .update({
+                    responses: updatedResponses as unknown as Json,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq('id', sessionId)
+                .eq('user_id', user.id)
+
+            setEvaluation(result)
+
+            setEvaluated((previous) =>
+                previous.includes(currentIndex)
+                    ? previous
+                    : [...previous, currentIndex]
+            )
+
+            setResponses(updatedResponses)
+
+            if (saveError) {
+                console.error('Interview evaluation save error:', saveError)
+                setError(
+                    `Evaluation completed, but saving failed: ${saveError.message}`
+                )
             }
         } catch (err: any) {
             setError(
                 err.response?.data?.detail ||
+                err.message ||
                 'Unable to evaluate your answer. Please try again.'
             )
         } finally {
@@ -116,7 +225,13 @@ export default function Interview() {
 
         setCurrentIndex(index)
         setAnswer('')
-        setEvaluation(null)
+
+        const existingResponse = responses.find(
+            (item) => item.question_index === index
+        )
+
+        setEvaluation(existingResponse?.evaluation ?? null)
+        setAnswer(existingResponse?.answer ?? '')
         setError('')
     }
 
@@ -126,6 +241,9 @@ export default function Interview() {
         setAnswer('')
         setEvaluation(null)
         setEvaluated([])
+        setResponses([])
+        setSessionId(null)
+        setSaved(false)
         setError('')
     }
 
@@ -162,6 +280,7 @@ export default function Interview() {
                     <select
                         value={career}
                         onChange={(e) => setCareer(e.target.value)}
+                        disabled={loading}
                         className="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#111e33] dark:text-white"
                     >
                         {careers.map((item) => (
@@ -178,6 +297,7 @@ export default function Interview() {
                     <select
                         value={difficulty}
                         onChange={(e) => setDifficulty(e.target.value)}
+                        disabled={loading}
                         className="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#111e33] dark:text-white"
                     >
                         {difficulties.map((item) => (
@@ -206,6 +326,14 @@ export default function Interview() {
             {error && (
                 <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                     {error}
+                </div>
+            )}
+
+            {/* SAVE STATUS */}
+            {saved && sessionId && (
+                <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">
+                    <CheckCircle size={18} />
+                    Interview session saved successfully.
                 </div>
             )}
 
@@ -261,7 +389,7 @@ export default function Interview() {
 
                         <button
                             onClick={submitAnswer}
-                            disabled={loading || !answer.trim()}
+                            disabled={loading || !answer.trim() || !sessionId}
                             className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {loading ? (
@@ -367,7 +495,8 @@ export default function Interview() {
                     {currentIndex === questions.length - 1 && (
                         <button
                             onClick={resetInterview}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                            disabled={loading}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                         >
                             <RotateCcw size={17} />
                             Finish and Start Again

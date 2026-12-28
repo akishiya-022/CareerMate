@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import type { ChangeEvent } from 'react'
 import {
     Upload, FileText, CheckCircle2, AlertCircle, Loader2,
     Brain, Sparkles, BriefcaseBusiness, TrendingUp,
@@ -7,6 +8,8 @@ import {
     ChevronDown, ChevronUp
 } from 'lucide-react'
 import api from '../services/api'
+import { supabase } from '../services/supabase'
+import { useAuth } from '../context/AuthContext'
 
 type ResumeAnalysis = {
     file_type: string
@@ -68,16 +71,20 @@ function SectionTitle({ icon: Icon, children }: any) {
 }
 
 export default function Resume() {
+    const { user } = useAuth()
+
     const [file, setFile] = useState<File | null>(null)
     const [analysis, setAnalysis] = useState<ResumeAnalysis | null>(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
+    const [saved, setSaved] = useState(false)
     const [showText, setShowText] = useState(false)
 
-    function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
         const selectedFile = event.target.files?.[0]
         setAnalysis(null)
         setError('')
+        setSaved(false)
 
         if (!selectedFile) {
             setFile(null)
@@ -105,23 +112,54 @@ export default function Resume() {
             return
         }
 
+        if (!user) {
+            setError('Please log in to analyse and save your resume.')
+            return
+        }
+
         setLoading(true)
         setError('')
         setAnalysis(null)
+        setSaved(false)
 
         const formData = new FormData()
         formData.append('file', file)
 
         try {
+            // Step 1: Get AI analysis from FastAPI.
             const response = await api.post('/resume/analyze', formData)
-            const result = response.data.resume_analysis
+            const result = response.data.resume_analysis as ResumeAnalysis
 
             if (!result?.ai_analysis) {
                 throw new Error('AI analysis was not returned by the backend.')
             }
 
+            // Step 2: Display the analysis.
             setAnalysis(result)
+
+            // Step 3: Save the analysis in Supabase.
+            const { error: saveError } = await supabase
+                .from('resume_analyses')
+                .insert({
+                    user_id: user.id,
+                    file_name: file.name,
+                    analysis_data: result,
+                })
+
+            if (saveError) {
+                console.error('Resume analysis save error:', saveError)
+
+                setError(
+                    `Analysis completed, but saving failed: ${saveError.message}`
+                )
+                return
+            }
+
+            setSaved(true)
+
         } catch (err: any) {
+            console.error('Resume analysis error:', err)
+
             setError(
                 err.response?.data?.detail ||
                 err.message ||
@@ -221,6 +259,13 @@ export default function Resume() {
                     <p className="mt-4 flex items-center gap-2 text-sm text-red-500">
                         <AlertCircle size={17} />
                         {error}
+                    </p>
+                )}
+
+                {saved && (
+                    <p className="mt-4 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 size={17} />
+                        Your resume analysis has been saved successfully!
                     </p>
                 )}
             </section>
@@ -354,10 +399,10 @@ export default function Resume() {
                                             {gap.skill}
                                         </h3>
                                         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${gap.priority?.toLowerCase() === 'high'
-                                            ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300'
-                                            : gap.priority?.toLowerCase() === 'medium'
-                                                ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
-                                                : 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
+                                                ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300'
+                                                : gap.priority?.toLowerCase() === 'medium'
+                                                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
+                                                    : 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
                                             }`}>
                                             {gap.priority} Priority
                                         </span>

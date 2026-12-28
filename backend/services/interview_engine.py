@@ -1,4 +1,12 @@
+
 from services.ai_service import generate_ai_json
+from services.skill_engine import get_available_careers
+
+
+# ============================================================
+# CURATED INTERVIEW QUESTION BANK
+# ============================================================
+
 INTERVIEW_QUESTIONS = {
     "Software Developer": {
         "Beginner": [
@@ -230,33 +238,288 @@ INTERVIEW_QUESTIONS = {
 }
 
 
+# ============================================================
+# COMMON CONFIGURATION
+# ============================================================
+
+VALID_DIFFICULTIES = [
+    "Beginner",
+    "Intermediate",
+    "Advanced",
+    "Expert",
+    "HR & Behavioural"
+]
+
+
+# ============================================================
+# GET INTERVIEW QUESTIONS
+# ============================================================
+
 def get_interview_questions(career: str, difficulty: str = "All"):
-    career_questions = INTERVIEW_QUESTIONS.get(career)
+    """
+    Return curated questions for supported question-bank careers.
+    Generate questions with AI for other available careers.
+    """
 
-    if not career_questions:
+    available_careers = get_available_careers()
+
+    if career not in available_careers:
         return None
 
-    if difficulty == "All":
-        selected = career_questions
-    elif difficulty in career_questions:
-        selected = {difficulty: career_questions[difficulty]}
-    else:
+    if difficulty != "All" and difficulty not in VALID_DIFFICULTIES:
         return None
 
-    result = []
+    # Use existing curated questions first.
+    if career in INTERVIEW_QUESTIONS:
+        career_questions = INTERVIEW_QUESTIONS[career]
 
-    for level, questions in selected.items():
-        for question in questions:
-            result.append({
-                "difficulty": level,
-                "question": question
+        if difficulty == "All":
+            selected = career_questions
+        else:
+            selected = {
+                difficulty: career_questions.get(difficulty, [])
+            }
+
+        result = []
+
+        for level, questions in selected.items():
+            for question in questions:
+                result.append({
+                    "difficulty": level,
+                    "question": question
+                })
+
+        return result
+
+    # Generate questions for other careers using AI.
+    requested_levels = (
+        VALID_DIFFICULTIES
+        if difficulty == "All"
+        else [difficulty]
+    )
+
+    prompt = f"""
+You are an experienced professional interview question creator.
+
+Create interview questions for CareerMate.
+
+CAREER:
+{career}
+
+DIFFICULTY LEVELS:
+{requested_levels}
+
+Generate exactly 5 questions for each requested difficulty level.
+
+Return ONLY valid JSON in this format:
+
+{{
+    "questions": [
+        {{
+            "difficulty": "Beginner",
+            "question": "Write the interview question here."
+        }}
+    ]
+}}
+
+Requirements:
+- Questions must be relevant to the selected career.
+- Questions must match their difficulty levels.
+- Include practical and conceptual questions.
+- Avoid duplicate questions.
+- HR & Behavioural questions should focus on communication,
+  teamwork, problem solving and professional behaviour.
+- Do not include answers.
+"""
+
+    try:
+        result = generate_ai_json(
+            prompt,
+            max_completion_tokens=5000
+        )
+
+        if not isinstance(result, dict):
+            raise ValueError("Invalid AI response format.")
+
+        questions = result.get("questions", [])
+
+        if not isinstance(questions, list):
+            raise ValueError("AI did not return a question list.")
+
+        validated_questions = []
+
+        for item in questions:
+            if not isinstance(item, dict):
+                continue
+
+            question_text = item.get("question")
+            question_level = item.get("difficulty")
+
+            if (
+                isinstance(question_text, str)
+                and question_text.strip()
+                and question_level in requested_levels
+            ):
+                validated_questions.append({
+                    "difficulty": question_level,
+                    "question": question_text.strip()
+                })
+
+        if not validated_questions:
+            raise ValueError("No valid interview questions were generated.")
+
+        return validated_questions
+
+    except Exception as error:
+        raise RuntimeError(
+            f"Failed to generate interview questions: {error}"
+        ) from error
+
+
+# ============================================================
+# GENERATE MULTIPLE-CHOICE QUESTIONS
+# ============================================================
+
+def generate_multiple_choice_questions(
+    career: str,
+    difficulty: str = "Beginner",
+    count: int = 5
+):
+    """
+    Generate AI-powered multiple-choice interview questions.
+    """
+
+    available_careers = get_available_careers()
+
+    if career not in available_careers:
+        return None
+
+    if difficulty not in VALID_DIFFICULTIES:
+        return None
+
+    count = max(1, min(count, 10))
+
+    prompt = f"""
+You are a professional interview question creator.
+
+Create {count} multiple-choice practice questions.
+
+CAREER:
+{career}
+
+DIFFICULTY:
+{difficulty}
+
+Return ONLY valid JSON in this format:
+
+{{
+    "questions": [
+        {{
+            "difficulty": "{difficulty}",
+            "question": "Question text",
+            "options": {{
+                "A": "First option",
+                "B": "Second option",
+                "C": "Third option",
+                "D": "Fourth option"
+            }},
+            "correct_answer": "A",
+            "explanation": "Explain why the answer is correct."
+        }}
+    ]
+}}
+
+Requirements:
+- Generate exactly {count} questions.
+- Each question must have exactly four options.
+- Only one option must be correct.
+- correct_answer must be A, B, C or D.
+- Incorrect options must be realistic but clearly incorrect.
+- Questions must match the selected career and difficulty.
+- Avoid duplicate questions.
+- Explanations should be short and educational.
+"""
+
+    try:
+        result = generate_ai_json(
+            prompt,
+            max_completion_tokens=3500
+        )
+
+        if not isinstance(result, dict):
+            raise ValueError("Invalid AI response format.")
+
+        questions = result.get("questions", [])
+
+        if not isinstance(questions, list):
+            raise ValueError("AI did not return a question list.")
+
+        validated_questions = []
+
+        for item in questions:
+            if not isinstance(item, dict):
+                continue
+
+            question_text = item.get("question")
+            options = item.get("options")
+            correct_answer = item.get("correct_answer")
+            explanation = item.get("explanation", "")
+
+            if not isinstance(question_text, str) or not question_text.strip():
+                continue
+
+            if not isinstance(options, dict):
+                continue
+
+            if set(options.keys()) != {"A", "B", "C", "D"}:
+                continue
+
+            if not all(
+                isinstance(value, str) and value.strip()
+                for value in options.values()
+            ):
+                continue
+
+            if correct_answer not in {"A", "B", "C", "D"}:
+                continue
+
+            validated_questions.append({
+                "difficulty": difficulty,
+                "question": question_text.strip(),
+                "options": options,
+                "correct_answer": correct_answer,
+                "explanation": (
+                    explanation.strip()
+                    if isinstance(explanation, str)
+                    else ""
+                )
             })
 
-    return result
+        if not validated_questions:
+            raise ValueError("No valid multiple-choice questions were generated.")
+
+        return validated_questions
+
+    except Exception as error:
+        raise RuntimeError(
+            f"Failed to generate multiple-choice questions: {error}"
+        ) from error
 
 
+# ============================================================
+# EVALUATE INTERVIEW ANSWER
+# ============================================================
 
 def evaluate_answer(career: str, question: str, answer: str):
+    """
+    Evaluate a candidate's written interview answer using AI.
+    """
+
+    if not isinstance(career, str) or not career.strip():
+        raise ValueError("Career cannot be empty.")
+
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("Interview question cannot be empty.")
 
     if not isinstance(answer, str) or not answer.strip():
         return {
@@ -267,12 +530,6 @@ def evaluate_answer(career: str, question: str, answer: str):
             "improvements": [],
             "sample_answer": ""
         }
-
-    if not isinstance(career, str) or not career.strip():
-        raise ValueError("Career cannot be empty.")
-
-    if not isinstance(question, str) or not question.strip():
-        raise ValueError("Interview question cannot be empty.")
 
     prompt = f"""
 You are a professional interview evaluator at CareerMate.
@@ -330,6 +587,9 @@ RULES:
         max_completion_tokens=1200
     )
 
+    if not isinstance(result, dict):
+        raise ValueError("AI returned an invalid evaluation.")
+
     score = result.get("score", 0)
 
     if isinstance(score, bool) or not isinstance(score, (int, float)):
@@ -347,11 +607,10 @@ RULES:
         improvements = []
 
     feedback = result.get("feedback", "")
+    sample_answer = result.get("sample_answer", "")
 
     if not isinstance(feedback, str):
         feedback = ""
-
-    sample_answer = result.get("sample_answer", "")
 
     if not isinstance(sample_answer, str):
         sample_answer = ""
@@ -363,59 +622,4 @@ RULES:
         "strengths": strengths,
         "improvements": improvements,
         "sample_answer": sample_answer
-    }
-
-    if not answer or not answer.strip():
-        return {
-            "score": 0,
-            "maximum_score": 10,
-            "feedback": "Please provide an answer before submitting."
-        }
-
-    words = answer.strip().split()
-    word_count = len(words)
-
-    score = 0
-    feedback = []
-
-    if word_count >= 100:
-        score += 2
-    elif word_count >= 50:
-        score += 1
-    else:
-        feedback.append("Develop your answer with more explanation.")
-
-    keywords = [
-        "because", "example", "experience", "project",
-        "result", "solution", "problem", "approach",
-        "analysis", "performance", "security",
-        "database", "testing", "implementation"
-    ]
-
-    matched = [
-        keyword for keyword in keywords
-        if keyword in answer.lower()
-    ]
-
-    score += min(len(matched), 4)
-
-    if matched:
-        feedback.append("You included some relevant technical terminology.")
-    else:
-        feedback.append("Use relevant technical concepts to support your explanation.")
-
-    if word_count >= 50:
-        feedback.append("Your answer has a reasonable level of detail.")
-
-    feedback.append(
-        "Support your explanation with a practical example, "
-        "explain your reasoning, and discuss trade-offs where relevant."
-    )
-
-    return {
-        "score": min(score, 10),
-        "maximum_score": 10,
-        "word_count": word_count,
-        "matched_keywords": matched,
-        "feedback": " ".join(feedback)
     }

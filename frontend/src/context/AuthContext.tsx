@@ -14,6 +14,9 @@ type AuthContextType = {
     session: Session | null
     loading: boolean
     signOut: () => Promise<void>
+    updateProfile: (
+        updates: Record<string, unknown>
+    ) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -61,14 +64,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const signOut = async () => {
         const { error } = await supabase.auth.signOut()
 
-        if (error) {
-            throw error
+        if (error) throw error
+    }
+
+    const updateProfile = async (
+        updates: Record<string, unknown>
+    ) => {
+        const { data, error } = await supabase.auth.updateUser({
+            data: updates,
+        })
+
+        if (error) throw error
+
+        if (data.user) {
+            setUser(data.user)
         }
     }
 
     return (
         <AuthContext.Provider
-            value={{ user, session, loading, signOut }}
+            value={{
+                user,
+                session,
+                loading,
+                signOut,
+                updateProfile,
+            }}
         >
             {children}
         </AuthContext.Provider>

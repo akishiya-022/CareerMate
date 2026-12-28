@@ -1,6 +1,8 @@
 
 import { useState } from 'react'
 import api from '../services/api'
+import { supabase } from '../services/supabase'
+import { useAuth } from '../context/AuthContext'
 
 const questions = [
     'Which subjects or activities do you enjoy most?',
@@ -54,9 +56,12 @@ function SectionTitle({
 }
 
 export default function Assessment() {
+    const { user } = useAuth()
+
     const [answers, setAnswers] = useState<Record<number, string>>({})
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
+    const [saveMessage, setSaveMessage] = useState('')
     const [analysis, setAnalysis] = useState<CareerAnalysis | null>(null)
 
     const answeredCount = questions.filter(
@@ -69,15 +74,24 @@ export default function Assessment() {
             return
         }
 
+        if (!user) {
+            setError('Please log in before submitting your assessment.')
+            return
+        }
+
         setLoading(true)
         setError('')
+        setSaveMessage('')
         setAnalysis(null)
 
+        const submittedAnswers = questions.map(
+            (_, index) => answers[index]?.trim() || ''
+        )
+
         try {
+            // Step 1: Generate career analysis using FastAPI.
             const response = await api.post('/assessment', {
-                answers: questions.map((_, index) =>
-                    answers[index]?.trim() || ''
-                ),
+                answers: submittedAnswers,
             })
 
             const careerAnalysis = response.data?.career_analysis
@@ -87,10 +101,37 @@ export default function Assessment() {
                 !careerAnalysis ||
                 !Array.isArray(careerAnalysis.recommended_careers)
             ) {
-                throw new Error('The assessment response has an unexpected format.')
+                throw new Error(
+                    'The assessment response has an unexpected format.'
+                )
             }
 
+            // Display the generated analysis.
             setAnalysis(careerAnalysis as CareerAnalysis)
+
+            // Step 2: Save assessment answers and results in Supabase.
+            const { error: saveError } = await supabase
+                .from('assessment_results')
+                .insert({
+                    user_id: user.id,
+                    answers: submittedAnswers,
+                    results: careerAnalysis,
+                })
+
+            if (saveError) {
+                console.error('Assessment save error:', saveError)
+
+                setError(
+                    `Assessment save failed: ${saveError.message}` +
+                    (saveError.details ? ` | Details: ${saveError.details}` : '') +
+                    (saveError.hint ? ` | Hint: ${saveError.hint}` : '') +
+                    (saveError.code ? ` | Code: ${saveError.code}` : '')
+                )
+            } else {
+                setSaveMessage(
+                    'Your assessment results have been saved successfully.'
+                )
+            }
         } catch (err: unknown) {
             console.error('Career assessment error:', err)
 
@@ -136,6 +177,7 @@ export default function Assessment() {
                                     [index]: e.target.value,
                                 }))
                                 setError('')
+                                setSaveMessage('')
                                 setAnalysis(null)
                             }}
                             rows={2}
@@ -154,8 +196,14 @@ export default function Assessment() {
                 </button>
 
                 {error && (
-                    <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+                    <p className="mt-4 break-words rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
                         {error}
+                    </p>
+                )}
+
+                {saveMessage && (
+                    <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
+                        {saveMessage}
                     </p>
                 )}
 

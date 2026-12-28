@@ -11,6 +11,8 @@ import {
     AlertCircle,
 } from 'lucide-react'
 import api from '../services/api'
+import { supabase } from '../services/supabase'
+import { useAuth } from '../context/AuthContext'
 
 type RoadmapStep = {
     step: number
@@ -27,43 +29,99 @@ type LearningPlan = {
 }
 
 export default function Roadmap() {
+    const { user } = useAuth()
+
     const [careers, setCareers] = useState<string[]>([])
     const [career, setCareer] = useState('Data Analyst')
     const [skills, setSkills] = useState('')
     const [plan, setPlan] = useState<LearningPlan | null>(null)
     const [completedSteps, setCompletedSteps] = useState<number[]>([])
+    const [roadmapId, setRoadmapId] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
+    const [savingProgress, setSavingProgress] = useState(false)
     const [error, setError] = useState('')
+    const [careersLoading, setCareersLoading] = useState(true)
 
     useEffect(() => {
         api.get('/careers')
             .then((response) => {
-                setCareers(response.data.careers)
+                setCareers(response.data.careers || [])
             })
             .catch(() => {
                 setError('Unable to load careers. Check your backend.')
             })
+            .finally(() => {
+                setCareersLoading(false)
+            })
     }, [])
 
     async function generateRoadmap() {
+        if (!user) {
+            setError('Please log in to generate and save your roadmap.')
+            return
+        }
+
+        if (!career) {
+            setError('Please select a target career.')
+            return
+        }
+
         setLoading(true)
         setError('')
         setPlan(null)
         setCompletedSteps([])
+        setRoadmapId(null)
 
         try {
+            const currentSkills = skills
+                .split(',')
+                .map((skill) => skill.trim())
+                .filter(Boolean)
+
+            // Generate the roadmap using FastAPI.
             const response = await api.post('/roadmap', {
                 career,
-                current_skills: skills
-                    .split(',')
-                    .map((skill) => skill.trim())
-                    .filter(Boolean),
+                current_skills: currentSkills,
             })
 
-            setPlan(response.data.learning_plan)
+            const learningPlan = response.data.learning_plan as LearningPlan
+
+            if (!learningPlan) {
+                throw new Error('The backend did not return a learning plan.')
+            }
+
+            // Display the generated roadmap.
+            setPlan(learningPlan)
+
+            // Save the roadmap in Supabase.
+            const { data, error: saveError } = await supabase
+                .from('learning_roadmaps')
+                .insert({
+                    user_id: user.id,
+                    career_title: learningPlan.career,
+                    roadmap_data: learningPlan,
+                    progress: {
+                        completed_steps: [],
+                    },
+                })
+                .select('id')
+                .single()
+
+            if (saveError) {
+                console.error('Roadmap save error:', saveError)
+                setError(
+                    `Roadmap generated, but saving failed: ${saveError.message}`
+                )
+                return
+            }
+
+            setRoadmapId(data.id)
         } catch (err: any) {
+            console.error('Roadmap generation error:', err)
+
             setError(
                 err.response?.data?.detail ||
+                err.message ||
                 'Unable to generate your learning roadmap.'
             )
         } finally {
@@ -71,12 +129,43 @@ export default function Roadmap() {
         }
     }
 
-    function toggleStep(step: number) {
-        setCompletedSteps((previous) =>
-            previous.includes(step)
-                ? previous.filter((item) => item !== step)
-                : [...previous, step]
-        )
+    async function toggleStep(step: number) {
+        if (!roadmapId || savingProgress) return
+
+        const updatedSteps = completedSteps.includes(step)
+            ? completedSteps.filter((item) => item !== step)
+            : [...completedSteps, step]
+
+        setSavingProgress(true)
+        setError('')
+
+        try {
+            // Update progress in Supabase.
+            const { error: updateError } = await supabase
+                .from('learning_roadmaps')
+                .update({
+                    progress: {
+                        completed_steps: updatedSteps,
+                    },
+                    updated_at: new Date().toISOString(),
+                })
+                .eq('id', roadmapId)
+                .eq('user_id', user?.id)
+
+            if (updateError) {
+                throw updateError
+            }
+
+            // Update the UI only after the database save succeeds.
+            setCompletedSteps(updatedSteps)
+        } catch (err: any) {
+            console.error('Progress update error:', err)
+            setError(
+                `Unable to save your progress: ${err.message || 'Please try again.'}`
+            )
+        } finally {
+            setSavingProgress(false)
+        }
     }
 
     const progress =
@@ -123,8 +212,13 @@ export default function Roadmap() {
                         <select
                             value={career}
                             onChange={(event) => setCareer(event.target.value)}
+                            disabled={careersLoading}
                             className="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#080d19] dark:text-white"
                         >
+                            {careers.length === 0 && (
+                                <option value="">No careers available</option>
+                            )}
+
                             {careers.map((item) => (
                                 <option key={item} value={item}>
                                     {item}
@@ -155,7 +249,7 @@ export default function Roadmap() {
 
                 <button
                     onClick={generateRoadmap}
-                    disabled={loading || careers.length === 0}
+                    disabled={loading || careersLoading || careers.length === 0}
                     className="mt-6 flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {loading ? (
@@ -175,6 +269,13 @@ export default function Roadmap() {
                     <p className="mt-4 flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
                         <AlertCircle size={16} />
                         {error}
+                    </p>
+                )}
+
+                {roadmapId && (
+                    <p className="mt-4 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 size={16} />
+                        Your roadmap has been saved successfully!
                     </p>
                 )}
 
@@ -243,6 +344,12 @@ export default function Roadmap() {
                             {completedSteps.length} of {plan.total_steps} steps completed
                         </p>
 
+                        {savingProgress && (
+                            <p className="mt-2 text-xs text-blue-500">
+                                Saving your progress...
+                            </p>
+                        )}
+
                     </section>
 
                     {/* LEARNING JOURNEY */}
@@ -282,7 +389,8 @@ export default function Roadmap() {
 
                                         <button
                                             onClick={() => toggleStep(item.step)}
-                                            className="mt-1 shrink-0 text-blue-600 dark:text-blue-400"
+                                            disabled={!roadmapId || savingProgress}
+                                            className="mt-1 shrink-0 text-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400"
                                             aria-label={completed ? 'Mark as incomplete' : 'Mark as completed'}
                                         >
                                             {completed ? (
@@ -320,7 +428,8 @@ export default function Roadmap() {
 
                                             <button
                                                 onClick={() => toggleStep(item.step)}
-                                                className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                                disabled={!roadmapId || savingProgress}
+                                                className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400 dark:hover:text-blue-300"
                                             >
                                                 {completed
                                                     ? 'Mark as incomplete'
