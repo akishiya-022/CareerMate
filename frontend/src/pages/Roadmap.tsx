@@ -80,6 +80,7 @@ function formatTime(seconds: number) {
     const hours = Math.floor(safe / 3600)
     const minutes = Math.floor((safe % 3600) / 60)
     const secs = safe % 60
+
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
 
@@ -109,11 +110,13 @@ export default function Roadmap() {
         api.get('/careers')
             .then((response) => {
                 if (!active) return
+
                 const backendCareers = Array.isArray(response.data?.careers)
                     ? response.data.careers.filter(
                         (item: unknown): item is string => typeof item === 'string'
                     )
                     : []
+
                 setCareers(Array.from(new Set([...LOCAL_CAREERS, ...backendCareers])))
             })
             .catch((err) => {
@@ -123,12 +126,17 @@ export default function Roadmap() {
                 if (active) setCareersLoading(false)
             })
 
-        return () => { active = false }
+        return () => {
+            active = false
+        }
     }, [])
 
     // Restore the most recently saved roadmap and any running timer.
     useEffect(() => {
         if (!user) return
+
+        // Fix: safely store the authenticated user's ID.
+        const userId = user.id
 
         let active = true
 
@@ -136,7 +144,7 @@ export default function Roadmap() {
             const { data, error: loadError } = await supabase
                 .from('learning_roadmaps')
                 .select('id, career_title, roadmap_data, progress')
-                .eq('user_id', user.id)
+                .eq('user_id', userId)
                 .order('updated_at', { ascending: false })
                 .limit(1)
                 .maybeSingle()
@@ -165,7 +173,9 @@ export default function Roadmap() {
 
         loadSavedRoadmap()
 
-        return () => { active = false }
+        return () => {
+            active = false
+        }
     }, [user?.id])
 
     // Keep the visible timer moving while a session is active.
@@ -177,13 +187,18 @@ export default function Roadmap() {
 
         const update = () => {
             const start = new Date(activeSessionStartedAt).getTime()
+
             if (Number.isFinite(start)) {
-                setElapsedSeconds(Math.max(0, Math.floor((Date.now() - start) / 1000)))
+                setElapsedSeconds(
+                    Math.max(0, Math.floor((Date.now() - start) / 1000))
+                )
             }
         }
 
         update()
+
         const interval = window.setInterval(update, 1000)
+
         return () => window.clearInterval(interval)
     }, [activeSessionStartedAt])
 
@@ -192,6 +207,7 @@ export default function Roadmap() {
             setError('Please log in to generate and save your roadmap.')
             return
         }
+
         if (!career) {
             setError('Please select a target career.')
             return
@@ -206,14 +222,21 @@ export default function Roadmap() {
         setActiveSessionStartedAt(null)
 
         try {
-            const currentSkills = skills.split(',').map(s => s.trim()).filter(Boolean)
+            const currentSkills = skills
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean)
+
             const response = await api.post('/roadmap', {
                 career,
                 current_skills: currentSkills,
             })
 
             const learningPlan = response.data.learning_plan as LearningPlan
-            if (!learningPlan) throw new Error('The backend did not return a learning plan.')
+
+            if (!learningPlan) {
+                throw new Error('The backend did not return a learning plan.')
+            }
 
             const { data, error: saveError } = await supabase
                 .from('learning_roadmaps')
@@ -236,6 +259,7 @@ export default function Roadmap() {
             setRoadmapId(data.id)
         } catch (err: any) {
             console.error('Roadmap generation error:', err)
+
             setError(
                 err.response?.data?.detail ||
                 err.message ||
@@ -271,10 +295,14 @@ export default function Roadmap() {
                 .eq('user_id', user.id)
 
             if (updateError) throw updateError
+
             setCompletedSteps(updatedSteps)
         } catch (err: any) {
             console.error('Progress update error:', err)
-            setError(`Unable to save your progress: ${err.message || 'Please try again.'}`)
+
+            setError(
+                `Unable to save your progress: ${err.message || 'Please try again.'}`
+            )
         } finally {
             setSavingProgress(false)
         }
@@ -285,6 +313,7 @@ export default function Roadmap() {
 
         setTimerSaving(true)
         setError('')
+
         const startedAt = new Date().toISOString()
 
         try {
@@ -302,10 +331,14 @@ export default function Roadmap() {
                 .eq('user_id', user.id)
 
             if (updateError) throw updateError
+
             setActiveSessionStartedAt(startedAt)
         } catch (err: any) {
             console.error('Timer start error:', err)
-            setError(`Unable to start the timer: ${err.message || 'Please try again.'}`)
+
+            setError(
+                `Unable to start the timer: ${err.message || 'Please try again.'}`
+            )
         } finally {
             setTimerSaving(false)
         }
@@ -318,9 +351,11 @@ export default function Roadmap() {
         setError('')
 
         const startedAt = new Date(activeSessionStartedAt).getTime()
+
         const sessionSeconds = Number.isFinite(startedAt)
             ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
             : 0
+
         const updatedTotal = totalLearningSeconds + sessionSeconds
 
         try {
@@ -344,7 +379,10 @@ export default function Roadmap() {
             setElapsedSeconds(0)
         } catch (err: any) {
             console.error('Timer stop error:', err)
-            setError(`Unable to save your study time: ${err.message || 'Please try again.'}`)
+
+            setError(
+                `Unable to save your study time: ${err.message || 'Please try again.'}`
+            )
         } finally {
             setTimerSaving(false)
         }
@@ -367,9 +405,11 @@ export default function Roadmap() {
                         Career Development
                     </span>
                 </div>
+
                 <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
                     Your Learning Roadmap
                 </h1>
+
                 <p className="mt-2 text-slate-600 dark:text-slate-400">
                     Turn your skill gaps into a step-by-step learning journey.
                 </p>
@@ -385,6 +425,7 @@ export default function Roadmap() {
                         <label className="mb-2 block text-sm text-slate-700 dark:text-slate-300">
                             Target Career
                         </label>
+
                         <select
                             value={career}
                             onChange={event => {
@@ -402,16 +443,24 @@ export default function Roadmap() {
                             <option value="">
                                 {careersLoading ? 'Loading careers...' : 'Select a career'}
                             </option>
+
                             {Object.entries(CAREER_CATEGORIES).map(([category, roles]) => (
                                 <optgroup key={category} label={category}>
                                     {roles.map(role => (
-                                        <option key={role} value={role}>{role}</option>
+                                        <option key={role} value={role}>
+                                            {role}
+                                        </option>
                                     ))}
                                 </optgroup>
                             ))}
-                            {careers.filter(item => !LOCAL_CAREERS.includes(item)).map(item => (
-                                <option key={item} value={item}>{item}</option>
-                            ))}
+
+                            {careers
+                                .filter(item => !LOCAL_CAREERS.includes(item))
+                                .map(item => (
+                                    <option key={item} value={item}>
+                                        {item}
+                                    </option>
+                                ))}
                         </select>
                     </div>
 
@@ -419,6 +468,7 @@ export default function Roadmap() {
                         <label className="mb-2 block text-sm text-slate-700 dark:text-slate-300">
                             Your Existing Skills
                         </label>
+
                         <input
                             value={skills}
                             onChange={event => {
@@ -450,9 +500,11 @@ export default function Roadmap() {
 
                 {error && (
                     <p className="mt-4 flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
-                        <AlertCircle size={16} />{error}
+                        <AlertCircle size={16} />
+                        {error}
                     </p>
                 )}
+
                 {roadmapId && (
                     <p className="mt-4 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
                         <CheckCircle2 size={16} />
@@ -473,12 +525,15 @@ export default function Roadmap() {
                                         Study Timer
                                     </h2>
                                 </div>
+
                                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                                     Total learning time: {Math.floor(displayedSeconds / 3600)}h {Math.floor((displayedSeconds % 3600) / 60)}m
                                 </p>
+
                                 <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-slate-900 dark:text-white">
                                     {formatTime(displayedSeconds)}
                                 </p>
+
                                 <p className={`mt-2 text-xs font-medium ${activeSessionStartedAt ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}`}>
                                     {activeSessionStartedAt ? 'Study session is running' : 'Timer is stopped'}
                                 </p>
@@ -508,6 +563,7 @@ export default function Roadmap() {
                                 </button>
                             )}
                         </div>
+
                         <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
                             Stop the timer when you finish studying or take a break. Your time is saved to your account.
                         </p>
@@ -516,78 +572,125 @@ export default function Roadmap() {
                     <section className="grid gap-4 md:grid-cols-3">
                         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
                             <Target className="mb-3 text-blue-500 dark:text-blue-400" />
-                            <p className="text-sm text-slate-600 dark:text-slate-400">Target Career</p>
-                            <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{plan.career}</h3>
+                            <p className="text-sm text-slate-600 dark:text-slate-400">
+                                Target Career
+                            </p>
+                            <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                                {plan.career}
+                            </h3>
                         </div>
+
                         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
                             <TrendingUp className="mb-3 text-emerald-500 dark:text-emerald-400" />
-                            <p className="text-sm text-slate-600 dark:text-slate-400">Current Skill Match</p>
-                            <h3 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{plan.current_match_percentage}%</h3>
+                            <p className="text-sm text-slate-600 dark:text-slate-400">
+                                Current Skill Match
+                            </p>
+                            <h3 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                                {plan.current_match_percentage}%
+                            </h3>
                         </div>
+
                         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
                             <BookOpen className="mb-3 text-purple-500 dark:text-purple-400" />
-                            <p className="text-sm text-slate-600 dark:text-slate-400">Learning Steps</p>
-                            <h3 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{plan.total_steps}</h3>
+                            <p className="text-sm text-slate-600 dark:text-slate-400">
+                                Learning Steps
+                            </p>
+                            <h3 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                                {plan.total_steps}
+                            </h3>
                         </div>
                     </section>
 
                     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
                         <div className="mb-4 flex items-center justify-between">
-                            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Learning Progress</h2>
-                            <span className="font-bold text-blue-600 dark:text-blue-400">{progress}%</span>
+                            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                                Learning Progress
+                            </h2>
+                            <span className="font-bold text-blue-600 dark:text-blue-400">
+                                {progress}%
+                            </span>
                         </div>
+
                         <div className="h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                            <div className="h-full rounded-full bg-blue-500 transition-all duration-500" style={{ width: `${progress}%` }} />
+                            <div
+                                className="h-full rounded-full bg-blue-500 transition-all duration-500"
+                                style={{ width: `${progress}%` }}
+                            />
                         </div>
+
                         <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
                             {completedSteps.length} of {plan.total_steps} steps completed
                         </p>
-                        {savingProgress && <p className="mt-2 text-xs text-blue-500">Saving your progress...</p>}
+
+                        {savingProgress && (
+                            <p className="mt-2 text-xs text-blue-500">
+                                Saving your progress...
+                            </p>
+                        )}
                     </section>
 
                     <section className="space-y-4">
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Your Learning Journey</h2>
+                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                            Your Learning Journey
+                        </h2>
+
                         {plan.roadmap.length === 0 ? (
                             <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
                                 <CheckCircle2 className="mx-auto mb-3 text-emerald-500" size={32} />
-                                <p className="font-semibold text-slate-900 dark:text-white">You already match all required skills!</p>
-                                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Explore advanced projects to continue improving.</p>
+                                <p className="font-semibold text-slate-900 dark:text-white">
+                                    You already match all required skills!
+                                </p>
+                                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                                    Explore advanced projects to continue improving.
+                                </p>
                             </div>
-                        ) : plan.roadmap.map(item => {
-                            const completed = completedSteps.includes(item.step)
-                            return (
-                                <div key={item.step} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]">
-                                    <button
-                                        onClick={() => toggleStep(item.step)}
-                                        disabled={!roadmapId || savingProgress}
-                                        className="mt-1 shrink-0 text-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400"
-                                        aria-label={completed ? 'Mark as incomplete' : 'Mark as completed'}
+                        ) : (
+                            plan.roadmap.map(item => {
+                                const completed = completedSteps.includes(item.step)
+
+                                return (
+                                    <div
+                                        key={item.step}
+                                        className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1425]"
                                     >
-                                        {completed
-                                            ? <CheckCircle2 size={25} className="text-emerald-500" />
-                                            : <Circle size={25} />}
-                                    </button>
-                                    <div className="flex-1">
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
-                                                STEP {item.step}
-                                            </span>
-                                            <h3 className={`font-semibold ${completed ? 'text-emerald-600 line-through dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
-                                                {item.skill}
-                                            </h3>
-                                        </div>
-                                        <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-400">{item.description}</p>
                                         <button
                                             onClick={() => toggleStep(item.step)}
                                             disabled={!roadmapId || savingProgress}
-                                            className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400"
+                                            className="mt-1 shrink-0 text-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400"
+                                            aria-label={completed ? 'Mark as incomplete' : 'Mark as completed'}
                                         >
-                                            {completed ? 'Mark as incomplete' : 'Mark as completed'}
+                                            {completed
+                                                ? <CheckCircle2 size={25} className="text-emerald-500" />
+                                                : <Circle size={25} />}
                                         </button>
+
+                                        <div className="flex-1">
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
+                                                    STEP {item.step}
+                                                </span>
+
+                                                <h3 className={`font-semibold ${completed ? 'text-emerald-600 line-through dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
+                                                    {item.skill}
+                                                </h3>
+                                            </div>
+
+                                            <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-400">
+                                                {item.description}
+                                            </p>
+
+                                            <button
+                                                onClick={() => toggleStep(item.step)}
+                                                disabled={!roadmapId || savingProgress}
+                                                className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400"
+                                            >
+                                                {completed ? 'Mark as incomplete' : 'Mark as completed'}
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
-                            )
-                        })}
+                                )
+                            })
+                        )}
                     </section>
                 </>
             )}

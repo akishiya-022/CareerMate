@@ -112,7 +112,7 @@ export default function Header() {
         .trim()
         .split(/\s+/)
         .filter(Boolean)
-        .map((part) => part[0])
+        .map((part: string) => part[0])
         .join('')
         .slice(0, 2)
         .toUpperCase()

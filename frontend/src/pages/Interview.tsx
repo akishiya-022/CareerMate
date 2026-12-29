@@ -1,7 +1,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { Json } from '@supabase/supabase-js'
 import api from '../services/api'
 import { supabase } from '../services/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -19,6 +18,15 @@ import {
     Target,
     Lightbulb,
 } from 'lucide-react'
+
+// Local JSON type for Supabase data.
+type Json =
+    | string
+    | number
+    | boolean
+    | null
+    | { [key: string]: Json | undefined }
+    | Json[]
 
 type Message = {
     role: 'assistant' | 'user'
@@ -633,14 +641,14 @@ export default function Interview() {
                                 <div
                                     key={`${message.role}-${index}`}
                                     className={`flex gap-3 ${message.role === 'user'
-                                            ? 'flex-row-reverse'
-                                            : ''
+                                        ? 'flex-row-reverse'
+                                        : ''
                                         }`}
                                 >
                                     <div
                                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${message.role === 'assistant'
-                                                ? 'bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400'
-                                                : 'bg-purple-100 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400'
+                                            ? 'bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400'
+                                            : 'bg-purple-100 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400'
                                             }`}
                                     >
                                         {message.role === 'assistant'
@@ -650,8 +658,8 @@ export default function Interview() {
 
                                     <div
                                         className={`max-w-[85%] rounded-2xl px-4 py-3 ${message.role === 'assistant'
-                                                ? 'rounded-tl-sm bg-slate-100 text-slate-800 dark:bg-[#17243a] dark:text-slate-200'
-                                                : 'rounded-tr-sm bg-blue-600 text-white'
+                                            ? 'rounded-tl-sm bg-slate-100 text-slate-800 dark:bg-[#17243a] dark:text-slate-200'
+                                            : 'rounded-tr-sm bg-blue-600 text-white'
                                             }`}
                                     >
                                         <p className="whitespace-pre-wrap text-sm leading-7">
