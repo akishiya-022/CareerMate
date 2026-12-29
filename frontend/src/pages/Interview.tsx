@@ -46,13 +46,125 @@ type EvaluationRecord = {
     evaluation: Evaluation
 }
 
-const careers = [
-    'Software Developer',
-    'Data Analyst',
-    'Frontend Developer',
-    'Backend Developer',
-    'UI/UX Designer',
-    'Cybersecurity Analyst',
+// Complete IT career collection
+const careerGroups = [
+    {
+        category: 'Software Development',
+        roles: [
+            'Software Developer',
+            'Frontend Developer',
+            'Backend Developer',
+            'Full Stack Developer',
+            'Java Developer',
+            'Python Developer',
+            'JavaScript Developer',
+            'C++ Developer',
+            'C# Developer',
+            'PHP Developer',
+            'Mobile App Developer',
+            'Android Developer',
+            'iOS Developer',
+        ],
+    },
+    {
+        category: 'Data and Artificial Intelligence',
+        roles: [
+            'Data Analyst',
+            'Data Scientist',
+            'Data Engineer',
+            'Machine Learning Engineer',
+            'AI Engineer',
+            'Deep Learning Engineer',
+            'Business Intelligence Developer',
+            'Business Analyst',
+            'Big Data Engineer',
+            'NLP Engineer',
+            'Computer Vision Engineer',
+        ],
+    },
+    {
+        category: 'Cloud and DevOps',
+        roles: [
+            'Cloud Engineer',
+            'Cloud Architect',
+            'AWS Engineer',
+            'Azure Engineer',
+            'Google Cloud Engineer',
+            'DevOps Engineer',
+            'Site Reliability Engineer',
+            'Platform Engineer',
+            'Kubernetes Engineer',
+            'Infrastructure Engineer',
+        ],
+    },
+    {
+        category: 'Cybersecurity and Networking',
+        roles: [
+            'Cybersecurity Analyst',
+            'Security Engineer',
+            'Penetration Tester',
+            'Ethical Hacker',
+            'Security Architect',
+            'Network Engineer',
+            'Network Administrator',
+            'SOC Analyst',
+            'Cloud Security Engineer',
+            'Information Security Analyst',
+        ],
+    },
+    {
+        category: 'Testing and Quality Assurance',
+        roles: [
+            'QA Engineer',
+            'Manual Tester',
+            'Automation Tester',
+            'Selenium Tester',
+            'Software Test Engineer',
+            'Performance Tester',
+            'API Tester',
+            'Mobile Application Tester',
+        ],
+    },
+    {
+        category: 'UI/UX and Creative Technology',
+        roles: [
+            'UI/UX Designer',
+            'UI Designer',
+            'UX Designer',
+            'Product Designer',
+            'Web Designer',
+            'Graphic Designer',
+            'UX Researcher',
+            'Frontend UI Developer',
+        ],
+    },
+    {
+        category: 'IT Business and Management',
+        roles: [
+            'IT Project Manager',
+            'Product Manager',
+            'Scrum Master',
+            'IT Business Analyst',
+            'IT Consultant',
+            'Technical Support Engineer',
+            'System Administrator',
+            'Database Administrator',
+            'Solutions Architect',
+        ],
+    },
+    {
+        category: 'Emerging Technologies',
+        roles: [
+            'Blockchain Developer',
+            'Web3 Developer',
+            'AR/VR Developer',
+            'IoT Engineer',
+            'Robotics Engineer',
+            'Embedded Systems Engineer',
+            'Game Developer',
+            'Quantum Computing Engineer',
+        ],
+    },
 ]
 
 const difficulties = [
@@ -163,7 +275,6 @@ export default function Interview() {
                 },
             ]
 
-            // Create a new Supabase interview session.
             const { data, error: saveError } = await supabase
                 .from('interview_sessions')
                 .insert({
@@ -270,7 +381,6 @@ export default function Interview() {
             const report: FinalReport | null =
                 result.final_report ?? null
 
-            // Save the conversation and evaluation.
             await persistSession(
                 updatedMessages,
                 updatedEvaluations,
@@ -358,9 +468,10 @@ export default function Interview() {
 
                     <div className="grid gap-5 md:grid-cols-2">
 
+                        {/* CAREER SELECTOR */}
                         <div>
                             <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                Select Career
+                                Select IT Career
                             </label>
 
                             <select
@@ -369,14 +480,27 @@ export default function Interview() {
                                 disabled={loading}
                                 className="w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#111e33] dark:text-white"
                             >
-                                {careers.map((item) => (
-                                    <option key={item} value={item}>
-                                        {item}
-                                    </option>
+                                {careerGroups.map((group) => (
+                                    <optgroup
+                                        key={group.category}
+                                        label={group.category}
+                                    >
+                                        {group.roles.map((role) => (
+                                            <option key={role} value={role}>
+                                                {role}
+                                            </option>
+                                        ))}
+                                    </optgroup>
                                 ))}
                             </select>
+
+                            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                                Explore careers across software, AI, cloud,
+                                cybersecurity, testing and more.
+                            </p>
                         </div>
 
+                        {/* DIFFICULTY */}
                         <div>
                             <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
                                 Interview Difficulty
@@ -396,6 +520,7 @@ export default function Interview() {
                             </select>
                         </div>
 
+                        {/* EXPERIENCE */}
                         <div className="md:col-span-2">
                             <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
                                 Your Experience
@@ -418,7 +543,10 @@ export default function Interview() {
 
                     <div className="mt-6 rounded-xl bg-blue-50 p-4 dark:bg-blue-500/10">
                         <div className="flex gap-3">
-                            <MessageCircle className="shrink-0 text-blue-600 dark:text-blue-400" size={21} />
+                            <MessageCircle
+                                className="shrink-0 text-blue-600 dark:text-blue-400"
+                                size={21}
+                            />
                             <p className="text-sm leading-6 text-blue-800 dark:text-blue-300">
                                 Your AI interviewer will ask up to five questions.
                                 After each answer, you'll receive personalized
@@ -539,7 +667,10 @@ export default function Interview() {
                             <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-500/30 dark:bg-blue-500/10">
 
                                 <div className="flex items-center gap-2">
-                                    <Trophy className="text-blue-600 dark:text-blue-400" size={21} />
+                                    <Trophy
+                                        className="text-blue-600 dark:text-blue-400"
+                                        size={21}
+                                    />
                                     <h3 className="font-bold text-slate-900 dark:text-white">
                                         AI Answer Evaluation
                                     </h3>
@@ -612,7 +743,10 @@ export default function Interview() {
                         {/* LOADING INDICATOR */}
                         {loading && (
                             <div className="flex items-center gap-3 rounded-xl bg-slate-100 p-4 dark:bg-[#17243a]">
-                                <Loader2 className="animate-spin text-blue-600 dark:text-blue-400" size={20} />
+                                <Loader2
+                                    className="animate-spin text-blue-600 dark:text-blue-400"
+                                    size={20}
+                                />
                                 <p className="text-sm text-slate-600 dark:text-slate-300">
                                     Your AI interviewer is thinking...
                                 </p>
@@ -659,7 +793,6 @@ export default function Interview() {
                                 </div>
                             </form>
                         )}
-
                     </div>
 
                     {/* FINAL REPORT */}
@@ -762,7 +895,6 @@ export default function Interview() {
 
                 </div>
             )}
-
         </div>
     )
 }
