@@ -17,8 +17,113 @@ type JobRecommendation = {
     match_percentage: number
 }
 
+const CAREER_CATEGORIES: Record<string, string[]> = {
+    'Software Development': [
+        'Software Developer',
+        'Frontend Developer',
+        'Backend Developer',
+        'Full Stack Developer',
+        'Java Developer',
+        'Python Developer',
+        'JavaScript Developer',
+        'C++ Developer',
+        'C# Developer',
+        'PHP Developer',
+        'Mobile App Developer',
+        'Android Developer',
+        'iOS Developer',
+    ],
+
+    'Data and Artificial Intelligence': [
+        'Data Analyst',
+        'Data Scientist',
+        'Data Engineer',
+        'Machine Learning Engineer',
+        'AI Engineer',
+        'Deep Learning Engineer',
+        'Business Intelligence Developer',
+        'Business Analyst',
+        'Big Data Engineer',
+        'NLP Engineer',
+        'Computer Vision Engineer',
+    ],
+
+    'Cloud and DevOps': [
+        'Cloud Engineer',
+        'Cloud Architect',
+        'AWS Engineer',
+        'Azure Engineer',
+        'Google Cloud Engineer',
+        'DevOps Engineer',
+        'Site Reliability Engineer',
+        'Platform Engineer',
+        'Kubernetes Engineer',
+        'Infrastructure Engineer',
+    ],
+
+    'Cybersecurity and Networking': [
+        'Cybersecurity Analyst',
+        'Security Engineer',
+        'Penetration Tester',
+        'Ethical Hacker',
+        'Security Architect',
+        'Network Engineer',
+        'Network Administrator',
+        'SOC Analyst',
+        'Cloud Security Engineer',
+        'Information Security Analyst',
+    ],
+
+    'Testing and Quality Assurance': [
+        'QA Engineer',
+        'Manual Tester',
+        'Automation Tester',
+        'Selenium Tester',
+        'Software Test Engineer',
+        'Performance Tester',
+        'API Tester',
+        'Mobile Application Tester',
+    ],
+
+    'UI/UX and Creative Technology': [
+        'UI/UX Designer',
+        'UI Designer',
+        'UX Designer',
+        'Product Designer',
+        'Web Designer',
+        'Graphic Designer',
+        'UX Researcher',
+        'Frontend UI Developer',
+    ],
+
+    'IT Business and Management': [
+        'IT Project Manager',
+        'Product Manager',
+        'Scrum Master',
+        'IT Business Analyst',
+        'IT Consultant',
+        'Technical Support Engineer',
+        'System Administrator',
+        'Database Administrator',
+        'Solutions Architect',
+    ],
+
+    'Emerging Technologies': [
+        'Blockchain Developer',
+        'Web3 Developer',
+        'AR/VR Developer',
+        'IoT Engineer',
+        'Robotics Engineer',
+        'Embedded Systems Engineer',
+        'Game Developer',
+        'Quantum Computing Engineer',
+    ],
+}
+
+const LOCAL_CAREERS = Object.values(CAREER_CATEGORIES).flat()
+
 export default function Jobs() {
-    const [careers, setCareers] = useState<string[]>([])
+    const [careers, setCareers] = useState<string[]>(LOCAL_CAREERS)
     const [career, setCareer] = useState('')
     const [skillsInput, setSkillsInput] = useState('')
     const [recommendations, setRecommendations] =
@@ -29,16 +134,40 @@ export default function Jobs() {
     const [error, setError] = useState('')
 
     useEffect(() => {
+        let active = true
+
         api.get('/careers')
             .then((response) => {
-                setCareers(response.data.careers || [])
+                if (!active) return
+
+                const backendCareers = Array.isArray(response.data?.careers)
+                    ? response.data.careers.filter(
+                        (item: unknown): item is string =>
+                            typeof item === 'string'
+                    )
+                    : []
+
+                setCareers(
+                    Array.from(new Set([
+                        ...LOCAL_CAREERS,
+                        ...backendCareers,
+                    ]))
+                )
             })
-            .catch(() => {
-                setError('Unable to load careers. Please check your backend.')
+            .catch((err) => {
+                console.error('Career loading error:', err)
+
+                if (active) {
+                    setCareers(LOCAL_CAREERS)
+                }
             })
             .finally(() => {
-                setCareersLoading(false)
+                if (active) setCareersLoading(false)
             })
+
+        return () => {
+            active = false
+        }
     }, [])
 
     async function handleRecommendations() {
@@ -64,6 +193,8 @@ export default function Jobs() {
 
             setRecommendations(response.data.recommendations || [])
         } catch (err: any) {
+            console.error('Job recommendation error:', err)
+
             setError(
                 err.response?.data?.detail ||
                 'Unable to generate job recommendations. Please try again.'
@@ -120,14 +251,30 @@ export default function Jobs() {
                     className="w-full rounded-xl border border-slate-700 bg-slate-900 p-4 text-sm text-white outline-none focus:border-blue-500"
                 >
                     <option value="">
-                        {careersLoading ? 'Loading careers...' : 'Select a career'}
+                        {careersLoading
+                            ? 'Loading careers...'
+                            : 'Select a career'}
                     </option>
 
-                    {careers.map((item) => (
-                        <option key={item} value={item}>
-                            {item}
-                        </option>
-                    ))}
+                    {Object.entries(CAREER_CATEGORIES).map(
+                        ([category, roles]) => (
+                            <optgroup key={category} label={category}>
+                                {roles.map((role) => (
+                                    <option key={role} value={role}>
+                                        {role}
+                                    </option>
+                                ))}
+                            </optgroup>
+                        )
+                    )}
+
+                    {careers
+                        .filter((item) => !LOCAL_CAREERS.includes(item))
+                        .map((item) => (
+                            <option key={item} value={item}>
+                                {item}
+                            </option>
+                        ))}
                 </select>
 
                 <div className="mb-3 mt-7">
@@ -201,6 +348,7 @@ export default function Jobs() {
                                     <p className="text-xs text-slate-400">
                                         RECOMMENDED CAREER ROLE
                                     </p>
+
                                     <h3 className="text-xl font-bold">
                                         {job.title}
                                     </h3>
@@ -236,7 +384,10 @@ export default function Jobs() {
                                             className="text-emerald-400"
                                             size={20}
                                         />
-                                        <h4 className="font-bold">Your Skills</h4>
+
+                                        <h4 className="font-bold">
+                                            Your Skills
+                                        </h4>
                                     </div>
 
                                     <div className="flex flex-wrap gap-2">
@@ -263,7 +414,10 @@ export default function Jobs() {
                                             className="text-yellow-400"
                                             size={20}
                                         />
-                                        <h4 className="font-bold">Skills to Develop</h4>
+
+                                        <h4 className="font-bold">
+                                            Skills to Develop
+                                        </h4>
                                     </div>
 
                                     <div className="flex flex-wrap gap-2">
@@ -291,6 +445,7 @@ export default function Jobs() {
                                     size={17}
                                     className="mt-1 shrink-0 text-blue-400"
                                 />
+
                                 <p className="text-xs leading-6 text-slate-400">
                                     This percentage measures skill coverage against
                                     CareerMate's database. It does not measure professional
