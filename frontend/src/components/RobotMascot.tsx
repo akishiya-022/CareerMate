@@ -1,40 +1,41 @@
 
+import { useState } from 'react'
+
 type RobotMascotProps = {
     mood?: 'happy' | 'thinking' | 'guiding' | 'sad' | 'surprised'
     style?: 'cartoon' | '3d'
+}
+
+const emojiCollections = {
+    happy: ['🥰', '😊', '😍', '🤗', '🥳', '😎', '🤩', '😋', '🐣', '🐰'],
+    thinking: ['🤔', '🧐', '🧠', '💡', '📚', '🔍'],
+    guiding: ['🌟', '⭐', '🚀', '💪', '🎯', '🦋'],
+    sad: ['🥺', '😢', '🤗', '💗'],
+    surprised: ['😮', '😲', '🤩', '🙀', '😯'],
 }
 
 export default function RobotMascot({
     mood = 'happy',
     style = 'cartoon',
 }: RobotMascotProps) {
-    const eyes = {
-        happy: '⌒  ⌒',
-        thinking: '•  •',
-        guiding: '◕  ◕',
-        sad: '﹀  ﹀',
-        surprised: 'O  O',
-    }
+    const emojis = emojiCollections[mood]
+    const [emojiIndex, setEmojiIndex] = useState(0)
+
+    const emoji = emojis[emojiIndex % emojis.length]
 
     return (
         <div
             title={`CareerMate is ${mood}`}
-            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] border-2 border-sky-200 bg-gradient-to-br from-white to-sky-200 shadow-md ${style === '3d' ? 'shadow-sky-400/30' : ''
-                } animate-cm-float`}
+            onClick={() =>
+                setEmojiIndex((previous) => previous + 1)
+            }
+            className={`flex h-12 w-12 shrink-0 cursor-pointer
+                items-center justify-center rounded-2xl
+                bg-gradient-to-br from-pink-100 via-purple-100 to-sky-100
+                text-3xl shadow-md animate-cm-float
+                ${style === '3d' ? 'shadow-purple-200' : ''}`}
         >
-            <div className="absolute -top-2 h-3 w-5 rounded-t-full border border-sky-200 bg-violet-400" />
-
-            <div className="absolute -left-2 h-4 w-2 rounded-full bg-sky-400" />
-            <div className="absolute -right-2 h-4 w-2 rounded-full bg-sky-400" />
-
-            <div className="flex h-6 w-8 items-center justify-center rounded-lg bg-slate-800 text-[11px] font-bold tracking-tighter text-cyan-300">
-                {eyes[mood]}
-            </div>
-
-            <div className="absolute -bottom-1 flex gap-2">
-                <span className="h-2 w-2 rounded-full bg-sky-500" />
-                <span className="h-2 w-2 rounded-full bg-sky-500" />
-            </div>
+            {emoji}
         </div>
     )
 }
