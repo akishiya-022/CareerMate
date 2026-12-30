@@ -227,12 +227,46 @@ def health():
 # CAREER ASSESSMENT
 # --------------------------------------------------
 
+
 @app.post("/assessment")
 def career_assessment(request: AssessmentRequest):
     try:
-        return assess_career(request.answers)
+        answers = request.answers
+
+        # Collect all answers without restricting natural language.
+        interests = [
+            answers.get("interests", ""),
+            answers.get("preferred_work_style", ""),
+            answers.get("work_environment", "")
+        ]
+
+        skills = [
+            answers.get("strongest_skills", "")
+        ]
+
+        career_goals = answers.get("career_goal", "")
+
+        # Generate AI career analysis.
+        result = assess_career(
+            education="Not provided in this assessment",
+            interests=interests,
+            skills=skills,
+            experience="Not specified",
+            preferred_industries=[],
+            career_goals=career_goals,
+            qualifications=[]
+        )
+
+        return {
+            "status": "success",
+            "career_analysis": result
+        }
+
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 
 # --------------------------------------------------

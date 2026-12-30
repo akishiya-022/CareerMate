@@ -84,9 +84,15 @@ export default function Assessment() {
         setSaveMessage('')
         setAnalysis(null)
 
-        const submittedAnswers = questions.map(
-            (_, index) => answers[index]?.trim() || ''
-        )
+
+        const submittedAnswers = {
+            interests: answers[0]?.trim() || '',
+            preferred_work_style: answers[1]?.trim() || '',
+            work_environment: answers[2]?.trim() || '',
+            strongest_skills: answers[3]?.trim() || '',
+            career_goal: answers[4]?.trim() || '',
+        }
+
 
         try {
             // Step 1: Generate career analysis using FastAPI.
