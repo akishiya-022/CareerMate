@@ -56,7 +56,6 @@ TANGLISH:
 - Use Tamil sentence structure.
 - Never use Tamil Unicode script.
 - Do not translate the user's question into formal Tamil.
-- Do not produce unnatural word-for-word translations.
 - Keep technical terms in English.
 
 CAREER EXPERTISE:
@@ -301,10 +300,12 @@ def generate_ai_json(
                 {
                     "role": "system",
                     "content": (
-                        "You are CareerMate. Follow the user's "
-                        "instructions and return only valid JSON. "
-                        "Do not use Markdown code fences or add "
-                        "text outside the JSON object."
+                        "You are CareerMate. Return ONLY one valid "
+                        "JSON object. Do not use Markdown code fences. "
+                        "Do not add explanations before or after JSON. "
+                        "Use double quotes for all JSON keys and strings. "
+                        "Do not include trailing commas. "
+                        "Ensure every string and array is properly closed."
                     )
                 },
                 {
@@ -313,22 +314,33 @@ def generate_ai_json(
                 }
             ],
             temperature=0.1,
-            max_completion_tokens=max_completion_tokens,
-            response_format={"type": "json_object"}
+            max_completion_tokens=max_completion_tokens
         )
 
         content = response.choices[0].message.content
 
         if not content or not content.strip():
             raise ValueError(
-                "The AI returned an empty JSON response."
+                "Groq returned an empty AI analysis."
             )
+
+        content = content.strip()
+
+        # Remove Markdown code fences if present.
+        if content.startswith("```"):
+            content = re.sub(
+                r"^```(?:json)?\s*",
+                "",
+                content,
+                flags=re.IGNORECASE
+            )
+            content = re.sub(r"\s*```$", "", content)
 
         result = json.loads(content)
 
         if not isinstance(result, dict):
             raise ValueError(
-                "The AI response must be a JSON object."
+                "AI response must be a JSON object."
             )
 
         return result
