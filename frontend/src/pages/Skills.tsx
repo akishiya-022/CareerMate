@@ -206,12 +206,15 @@ export default function Skills() {
                 current_skills: currentSkills,
             })
 
-            const skillAnalysis =
-                response.data.skill_analysis as SkillAnalysis
+            const skillAnalysis = response.data as SkillAnalysis
 
-            if (!skillAnalysis) {
+            if (
+                !skillAnalysis ||
+                !Array.isArray(skillAnalysis.matched_skills) ||
+                !Array.isArray(skillAnalysis.missing_skills)
+            ) {
                 throw new Error(
-                    'The backend did not return a skill analysis.'
+                    'The backend returned an invalid skill analysis.'
                 )
             }
 
