@@ -286,7 +286,7 @@ Never translate Tanglish into formal Tamil.
 
 def generate_ai_json(
     prompt: str,
-    max_completion_tokens: int = 1800
+    max_completion_tokens: int = 3000
 ):
 
     if not isinstance(prompt, str) or not prompt.strip():
@@ -300,48 +300,72 @@ def generate_ai_json(
                 {
                     "role": "system",
                     "content": (
-                        "You are CareerMate. Return ONLY one valid "
-                        "JSON object. Do not use Markdown code fences. "
-                        "Do not add explanations before or after JSON. "
-                        "Use double quotes for all JSON keys and strings. "
-                        "Do not include trailing commas. "
-                        "Ensure every string and array is properly closed."
+                        "You are CareerMate resume analysis engine. "
+                        "Return exactly one complete JSON object. "
+                        "Use double quotes for all keys and string values. "
+                        "Do not use Markdown or code fences. "
+                        "Do not write explanations outside the JSON object. "
+                        "Include all requested fields. "
+                        "Never leave strings, arrays, or objects unfinished."
                     )
                 },
                 {
                     "role": "user",
-                    "content": prompt
+                    "content": prompt.strip()
                 }
             ],
-            temperature=0.1,
-            max_completion_tokens=max_completion_tokens
+            temperature=0,
+            max_completion_tokens=max_completion_tokens,
         )
 
-        content = response.choices[0].message.content
+        choice = response.choices[0]
+        content = choice.message.content
 
         if not content or not content.strip():
             raise ValueError(
-                "Groq returned an empty AI analysis."
+                f"Groq returned empty content. "
+                f"Finish reason: {choice.finish_reason}"
             )
 
         content = content.strip()
 
         # Remove Markdown code fences if present.
-        if content.startswith("```"):
-            content = re.sub(
-                r"^```(?:json)?\s*",
-                "",
-                content,
-                flags=re.IGNORECASE
-            )
-            content = re.sub(r"\s*```$", "", content)
+        content = re.sub(
+            r"^```(?:json)?\s*",
+            "",
+            content,
+            flags=re.IGNORECASE
+        )
 
-        result = json.loads(content)
+        content = re.sub(r"\s*```$", "", content)
+
+        # Extract the JSON object if extra text surrounds it.
+        start = content.find("{")
+        end = content.rfind("}")
+
+        if start == -1 or end == -1 or end <= start:
+            raise ValueError(
+                f"Groq did not return a complete JSON object. "
+                f"Finish reason: {choice.finish_reason}"
+            )
+
+        json_content = content[start:end + 1]
+
+        try:
+
+            result = json.loads(json_content)
+
+        except json.JSONDecodeError as error:
+
+            raise ValueError(
+                f"Groq JSON parsing failed at line {error.lineno}, "
+                f"column {error.colno}. "
+                f"Finish reason: {choice.finish_reason}. "
+                f"Parser message: {error.msg}"
+            ) from error
 
         if not isinstance(result, dict):
-            raise ValueError(
-                "AI response must be a JSON object."
-            )
+            raise ValueError("AI response must be a JSON object.")
 
         return result
 
@@ -356,10 +380,4 @@ def generate_ai_json(
 
         raise RuntimeError(
             f"Groq AI service error: {error}"
-        ) from error
-
-    except json.JSONDecodeError as error:
-
-        raise ValueError(
-            "AI returned invalid JSON. Please try again."
         ) from error
