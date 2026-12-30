@@ -279,11 +279,7 @@ Never translate Tanglish into formal Tamil.
         ) from error
 
 
-# ------------------------------------------
-# AI JSON GENERATION
-# Used by Resume Analyzer and other AI modules
-# ------------------------------------------
-
+# 
 def generate_ai_json(prompt, max_completion_tokens=3000):
     try:
         response = client.chat.completions.create(
@@ -292,140 +288,21 @@ def generate_ai_json(prompt, max_completion_tokens=3000):
                 {
                     "role": "system",
                     "content": (
-                        "You are a resume analysis API. "
-                        "Return only data matching the supplied JSON schema. "
-                        "Do not include Markdown or extra fields."
+                        "You are CareerMate, a professional career advisor. "
+                        "Return ONLY one valid JSON object. "
+                        "Follow the exact structure requested by the user. "
+                        "Do not use Markdown or code fences. "
+                        "Do not add comments or text outside the JSON."
                     )
                 },
-                {"role": "user", "content": prompt}
+                {
+                    "role": "user",
+                    "content": prompt
+                }
             ],
             temperature=0,
             max_completion_tokens=max_completion_tokens,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "resume_analysis",
-                    "strict": True,
-                    "schema": {
-                        "type": "object",
-                        "properties": {
-                            "resume_score": {"type": "integer"},
-                            "score_explanation": {"type": "string"},
-                            "professional_summary": {"type": "string"},
-                            "strengths": {
-                                "type": "array",
-                                "items": {"type": "string"}
-                            },
-                            "job_recommendations": {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "job_title": {"type": "string"},
-                                        "match_percentage": {"type": "integer"},
-                                        "why_match": {"type": "string"},
-                                        "missing_skills": {
-                                            "type": "array",
-                                            "items": {"type": "string"}
-                                        },
-                                        "recommended_level": {"type": "string"}
-                                    },
-                                    "required": [
-                                        "job_title",
-                                        "match_percentage",
-                                        "why_match",
-                                        "missing_skills",
-                                        "recommended_level"
-                                    ],
-                                    "additionalProperties": False
-                                }
-                            },
-                            "skill_gaps": {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "skill": {"type": "string"},
-                                        "priority": {"type": "string"},
-                                        "reason": {"type": "string"}
-                                    },
-                                    "required": ["skill", "priority", "reason"],
-                                    "additionalProperties": False
-                                }
-                            },
-                            "career_improvements": {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "area": {"type": "string"},
-                                        "suggestion": {"type": "string"}
-                                    },
-                                    "required": ["area", "suggestion"],
-                                    "additionalProperties": False
-                                }
-                            },
-                            "resume_improvements": {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "section": {"type": "string"},
-                                        "issue": {"type": "string"},
-                                        "recommendation": {"type": "string"}
-                                    },
-                                    "required": [
-                                        "section",
-                                        "issue",
-                                        "recommendation"
-                                    ],
-                                    "additionalProperties": False
-                                }
-                            },
-                            "recommended_projects": {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "project": {"type": "string"},
-                                        "description": {"type": "string"}
-                                    },
-                                    "required": ["project", "description"],
-                                    "additionalProperties": False
-                                }
-                            },
-                            "career_roadmap": {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "period": {"type": "string"},
-                                        "tasks": {
-                                            "type": "array",
-                                            "items": {"type": "string"}
-                                        }
-                                    },
-                                    "required": ["period", "tasks"],
-                                    "additionalProperties": False
-                                }
-                            }
-                        },
-                        "required": [
-                            "resume_score",
-                            "score_explanation",
-                            "professional_summary",
-                            "strengths",
-                            "job_recommendations",
-                            "skill_gaps",
-                            "career_improvements",
-                            "resume_improvements",
-                            "recommended_projects",
-                            "career_roadmap"
-                        ],
-                        "additionalProperties": False
-                    }
-                }
-            }
+            response_format={"type": "json_object"}
         )
 
         content = response.choices[0].message.content
@@ -441,10 +318,14 @@ def generate_ai_json(prompt, max_completion_tokens=3000):
         return result
 
     except RateLimitError:
-        raise ValueError("AI service is busy. Please try again shortly.")
+        raise ValueError(
+            "AI service is busy. Please try again shortly."
+        )
 
     except APIError as error:
-        raise ValueError(f"Groq API error: {str(error)}") from error
+        raise ValueError(
+            f"Groq API error: {str(error)}"
+        ) from error
 
     except json.JSONDecodeError as error:
         raise ValueError(
