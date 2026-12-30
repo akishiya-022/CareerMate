@@ -300,15 +300,30 @@ def skill_gap(request: SkillGapRequest):
 # LEARNING ROADMAP
 # --------------------------------------------------
 
+
 @app.post("/roadmap")
 def roadmap(request: RoadmapRequest):
     try:
-        return generate_roadmap(
+        result = generate_roadmap(
             request.career,
-            request.skills,
+            request.skills
         )
+
+        if result is None:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported career: {request.career}"
+            )
+
+        return result
+
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 
 # --------------------------------------------------
