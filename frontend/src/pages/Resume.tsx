@@ -128,7 +128,7 @@ export default function Resume() {
         try {
             // Step 1: Get AI analysis from FastAPI.
             const response = await api.post('/resume/analyze', formData)
-            const result = response.data.resume_analysis as ResumeAnalysis
+            const result = response.data as ResumeAnalysis
 
             if (!result?.ai_analysis) {
                 throw new Error('AI analysis was not returned by the backend.')
@@ -399,10 +399,10 @@ export default function Resume() {
                                             {gap.skill}
                                         </h3>
                                         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${gap.priority?.toLowerCase() === 'high'
-                                                ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300'
-                                                : gap.priority?.toLowerCase() === 'medium'
-                                                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
-                                                    : 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
+                                            ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300'
+                                            : gap.priority?.toLowerCase() === 'medium'
+                                                ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'
+                                                : 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
                                             }`}>
                                             {gap.priority} Priority
                                         </span>
