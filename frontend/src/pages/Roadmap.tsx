@@ -229,7 +229,7 @@ export default function Roadmap() {
 
             const response = await api.post('/roadmap', {
                 career,
-                current_skills: currentSkills,
+                skills: currentSkills,
             })
 
             const learningPlan = response.data.learning_plan as LearningPlan
