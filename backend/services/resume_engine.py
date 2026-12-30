@@ -133,7 +133,7 @@ RULES:
 # PDF RESUME ANALYSIS
 # ------------------------------------------
 
-def analyze_resume(file_content: bytes):
+def analyze_resume(file_content: bytes, filename: str = "resume"):
 
     try:
         pdf = PdfReader(BytesIO(file_content))
@@ -178,6 +178,7 @@ def analyze_resume(file_content: bytes):
 
     return {
         "file_type": "PDF",
+        "filename": filename,
         "word_count": word_count,
         "extracted_text": extracted_text[:5000],
         "total_skills_found": len(matched_skills),

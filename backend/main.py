@@ -281,6 +281,7 @@ def roadmap(request: RoadmapRequest):
 # RESUME ANALYSIS
 # --------------------------------------------------
 
+
 @app.post("/resume/analyze")
 async def resume_analysis(file: UploadFile = File(...)):
     try:
@@ -299,8 +300,19 @@ async def resume_analysis(file: UploadFile = File(...)):
 
     except HTTPException:
         raise
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e),
+        )
+
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e),
+        )
+
 
 
 # --------------------------------------------------
