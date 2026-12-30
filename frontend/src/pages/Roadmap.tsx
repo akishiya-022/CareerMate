@@ -232,10 +232,18 @@ export default function Roadmap() {
                 skills: currentSkills,
             })
 
-            const learningPlan = response.data.learning_plan as LearningPlan
+            const learningPlan = response.data as LearningPlan
 
-            if (!learningPlan) {
-                throw new Error('The backend did not return a learning plan.')
+            if (
+                !learningPlan ||
+                typeof learningPlan !== 'object' ||
+                !Array.isArray(learningPlan.roadmap) ||
+                typeof learningPlan.career !== 'string' ||
+                typeof learningPlan.total_steps !== 'number'
+            ) {
+                throw new Error(
+                    'The backend did not return a valid learning roadmap. Please check whether this career is supported.'
+                )
             }
 
             const { data, error: saveError } = await supabase
