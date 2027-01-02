@@ -4,8 +4,7 @@ from typing import Any
 
 
 # ============================================================
-# CAREER SKILLS DATABASE
-# Add all supported career roles and their required skills here.
+# COMPLETE CAREER SKILLS DATABASE
 # ============================================================
 
 CAREER_SKILLS = {
@@ -14,6 +13,10 @@ CAREER_SKILLS = {
     "Frontend Developer": [
         "HTML", "CSS", "JavaScript", "TypeScript", "React",
         "Responsive Design", "Git", "API Integration", "Testing"
+    ],
+    "Frontend UI Developer": [
+        "HTML", "CSS", "JavaScript", "React", "TypeScript",
+        "Responsive Design", "Figma", "UI Design", "Git"
     ],
     "Backend Developer": [
         "Python", "Java", "Node.js", "SQL", "REST API",
@@ -33,9 +36,38 @@ CAREER_SKILLS = {
         "System Design", "Object-Oriented Programming",
         "Git", "Testing", "Database Management"
     ],
+    "JavaScript Developer": [
+        "JavaScript", "TypeScript", "HTML", "CSS",
+        "React", "Node.js", "REST API", "Git", "Testing"
+    ],
+    "Java Developer": [
+        "Java", "Spring Boot", "OOP", "SQL",
+        "Hibernate", "REST API", "Git", "Testing"
+    ],
+    "Python Developer": [
+        "Python", "OOP", "Django", "Flask",
+        "FastAPI", "SQL", "Git", "Testing"
+    ],
+    "C# Developer": [
+        "C#", ".NET", "ASP.NET Core", "OOP",
+        "SQL Server", "Entity Framework", "REST API", "Git"
+    ],
+    "PHP Developer": [
+        "PHP", "Laravel", "MySQL", "HTML", "CSS",
+        "JavaScript", "REST API", "Git", "Composer"
+    ],
+    "C++ Developer": [
+        "C++", "Data Structures", "Algorithms",
+        "Memory Management", "OOP", "STL", "Git"
+    ],
     "Mobile App Developer": [
         "Java", "Kotlin", "Swift", "Flutter", "React Native",
         "Mobile UI Design", "API Integration", "Git"
+    ],
+    "Mobile Application Tester": [
+        "Mobile Testing", "Android Testing", "iOS Testing",
+        "Appium", "Manual Testing", "API Testing",
+        "Bug Tracking", "Regression Testing"
     ],
     "Android Developer": [
         "Kotlin", "Java", "Android SDK", "Jetpack Compose",
@@ -49,22 +81,15 @@ CAREER_SKILLS = {
         "HTML", "CSS", "JavaScript", "Responsive Design",
         "React", "REST API", "Git", "Web Performance"
     ],
-    "Python Developer": [
-        "Python", "Object-Oriented Programming", "Django",
-        "Flask", "FastAPI", "SQL", "Git", "Testing"
-    ],
-    "Java Developer": [
-        "Java", "Spring Boot", "OOP", "SQL",
-        "Hibernate", "REST API", "Git", "Testing"
-    ],
-    "C++ Developer": [
-        "C++", "Data Structures", "Algorithms",
-        "Memory Management", "OOP", "STL", "Git"
-    ],
     "Software Architect": [
         "System Design", "Software Architecture",
         "Microservices", "Cloud Computing", "API Design",
         "Database Design", "Security", "Technical Leadership"
+    ],
+    "Solutions Architect": [
+        "Solution Architecture", "Cloud Computing",
+        "System Design", "AWS", "Azure", "Networking",
+        "Security", "Integration", "Technical Documentation"
     ],
     "Embedded Systems Engineer": [
         "C", "C++", "Microcontrollers", "RTOS",
@@ -92,10 +117,21 @@ CAREER_SKILLS = {
         "Requirements Gathering", "Data Analysis",
         "Power BI", "Documentation", "Communication"
     ],
+    "IT Business Analyst": [
+        "Business Analysis", "IT Systems",
+        "Requirements Gathering", "SQL", "Documentation",
+        "Process Modeling", "Stakeholder Management",
+        "Communication"
+    ],
     "Business Intelligence Analyst": [
         "SQL", "Power BI", "Tableau", "Excel",
         "Data Modeling", "Data Warehousing",
         "Reporting", "Data Visualization"
+    ],
+    "Business Intelligence Developer": [
+        "SQL", "Power BI", "Tableau", "ETL",
+        "Data Warehousing", "Data Modeling",
+        "Reporting", "Database Development"
     ],
     "Machine Learning Engineer": [
         "Python", "Machine Learning", "Deep Learning",
@@ -112,6 +148,16 @@ CAREER_SKILLS = {
         "Deep Learning", "Research Methods",
         "PyTorch", "Scientific Computing"
     ],
+    "Deep Learning Engineer": [
+        "Python", "Deep Learning", "Neural Networks",
+        "TensorFlow", "PyTorch", "Computer Vision",
+        "Natural Language Processing", "GPU Computing"
+    ],
+    "Computer Vision Engineer": [
+        "Python", "Computer Vision", "OpenCV",
+        "Deep Learning", "Image Processing",
+        "PyTorch", "TensorFlow", "Neural Networks"
+    ],
     "NLP Engineer": [
         "Python", "Natural Language Processing",
         "Transformers", "LLMs", "Deep Learning",
@@ -124,6 +170,66 @@ CAREER_SKILLS = {
     "Database Developer": [
         "SQL", "Database Design", "Stored Procedures",
         "Query Optimization", "PostgreSQL", "MySQL"
+    ],
+
+    # CLOUD AND DEVOPS
+    "Cloud Engineer": [
+        "Cloud Computing", "AWS", "Azure", "Google Cloud",
+        "Linux", "Networking", "Cloud Security",
+        "Infrastructure as Code", "Monitoring"
+    ],
+    "AWS Engineer": [
+        "AWS", "EC2", "S3", "IAM", "Lambda",
+        "VPC", "CloudFormation", "CloudWatch",
+        "Networking", "Cloud Security"
+    ],
+    "Azure Engineer": [
+        "Microsoft Azure", "Azure Virtual Machines",
+        "Azure Networking", "Azure Storage",
+        "Azure Active Directory", "Azure DevOps",
+        "Cloud Security", "Monitoring"
+    ],
+    "Google Cloud Engineer": [
+        "Google Cloud", "Compute Engine",
+        "Google Kubernetes Engine", "Cloud Storage",
+        "IAM", "VPC", "Cloud Monitoring",
+        "Infrastructure as Code"
+    ],
+    "Cloud Architect": [
+        "AWS", "Azure", "Cloud Architecture",
+        "Networking", "Security", "Infrastructure as Code",
+        "Scalability", "Cost Optimization"
+    ],
+    "Cloud Security Engineer": [
+        "Cloud Security", "AWS", "Azure", "IAM",
+        "Network Security", "Encryption",
+        "Security Monitoring", "DevSecOps"
+    ],
+    "DevOps Engineer": [
+        "Linux", "Git", "Docker", "Kubernetes",
+        "Jenkins", "CI/CD", "AWS", "Python",
+        "Infrastructure as Code"
+    ],
+    "Platform Engineer": [
+        "Linux", "Kubernetes", "Docker",
+        "Infrastructure as Code", "Terraform",
+        "CI/CD", "Cloud Computing", "Monitoring"
+    ],
+    "Kubernetes Engineer": [
+        "Kubernetes", "Docker", "Helm",
+        "Container Orchestration", "Linux",
+        "Networking", "Monitoring", "CI/CD"
+    ],
+    "Infrastructure Engineer": [
+        "Linux", "Windows Server", "Networking",
+        "Cloud Computing", "Virtualization",
+        "Infrastructure as Code", "Monitoring",
+        "System Administration"
+    ],
+    "Site Reliability Engineer": [
+        "Linux", "Python", "Docker", "Kubernetes",
+        "Monitoring", "CI/CD", "Cloud Computing",
+        "Incident Management"
     ],
 
     # CYBERSECURITY AND IT
@@ -144,16 +250,29 @@ CAREER_SKILLS = {
         "Encryption", "Compliance", "Incident Response",
         "Security Frameworks"
     ],
-    "Cloud Security Engineer": [
-        "Cloud Security", "AWS", "Azure", "IAM",
-        "Network Security", "Encryption",
-        "Security Monitoring", "DevSecOps"
+    "Information Security Analyst": [
+        "Information Security", "Risk Assessment",
+        "Security Monitoring", "SIEM",
+        "Vulnerability Management", "Incident Response",
+        "Security Policies", "Compliance"
+    ],
+    "SOC Analyst": [
+        "SIEM", "Threat Detection", "Log Analysis",
+        "Incident Response", "Network Security",
+        "Security Monitoring", "Vulnerability Assessment",
+        "Threat Intelligence"
     ],
     "Penetration Tester": [
         "Ethical Hacking", "Network Security",
         "Linux", "Web Application Security",
         "Vulnerability Assessment", "Python",
         "Security Testing", "Reporting"
+    ],
+    "Ethical Hacker": [
+        "Ethical Hacking", "Penetration Testing",
+        "Network Security", "Linux",
+        "Web Application Security", "Vulnerability Assessment",
+        "Python", "Security Reporting"
     ],
     "Network Administrator": [
         "Networking", "TCP/IP", "DNS", "DHCP",
@@ -163,21 +282,6 @@ CAREER_SKILLS = {
     "Network Engineer": [
         "Networking", "TCP/IP", "Routing", "Switching",
         "Cisco", "Firewall Management", "Network Security"
-    ],
-    "Cloud Architect": [
-        "AWS", "Azure", "Cloud Architecture",
-        "Networking", "Security", "Infrastructure as Code",
-        "Scalability", "Cost Optimization"
-    ],
-    "Site Reliability Engineer": [
-        "Linux", "Python", "Docker", "Kubernetes",
-        "Monitoring", "CI/CD", "Cloud Computing",
-        "Incident Management"
-    ],
-    "DevOps Engineer": [
-        "Linux", "Git", "Docker", "Kubernetes",
-        "Jenkins", "CI/CD", "AWS", "Python",
-        "Infrastructure as Code"
     ],
     "System Administrator": [
         "Linux", "Windows Server", "Networking",
@@ -194,28 +298,84 @@ CAREER_SKILLS = {
         "Networking", "Hardware Support",
         "Software Support", "Customer Service"
     ],
+    "Technical Support Engineer": [
+        "Troubleshooting", "Technical Support",
+        "Networking", "Operating Systems",
+        "Hardware Support", "Software Support",
+        "Customer Service", "Problem Solving"
+    ],
+    "IT Consultant": [
+        "IT Strategy", "IT Infrastructure",
+        "Cloud Computing", "Cybersecurity",
+        "Network Management", "System Analysis",
+        "Project Management", "Problem Solving",
+        "Business Analysis", "Communication"
+    ],
     "IT Manager": [
         "IT Operations", "Project Management",
         "Cybersecurity", "Budget Management",
         "Team Leadership", "Vendor Management"
     ],
+    "IT Project Manager": [
+        "IT Project Management", "Project Planning",
+        "Agile", "Scrum", "Risk Management",
+        "Budget Management", "Stakeholder Management",
+        "Communication"
+    ],
+    "Scrum Master": [
+        "Scrum", "Agile", "Sprint Planning",
+        "Facilitation", "Team Collaboration",
+        "Conflict Resolution", "Jira", "Communication"
+    ],
 
-    # TESTING AND QUALITY
+    # SOFTWARE TESTING AND QUALITY ASSURANCE
     "QA Engineer": [
         "Software Testing", "Test Cases",
         "Manual Testing", "Bug Tracking",
         "Regression Testing", "API Testing",
         "Agile", "Documentation"
     ],
+    "Software Test Engineer": [
+        "Software Testing", "Test Planning",
+        "Test Case Design", "Bug Tracking",
+        "Regression Testing", "API Testing",
+        "Test Reporting", "Agile"
+    ],
+    "Manual Tester": [
+        "Manual Testing", "Test Cases",
+        "Test Scenarios", "Bug Reporting",
+        "Regression Testing", "Exploratory Testing",
+        "Test Documentation"
+    ],
+    "Automation Tester": [
+        "Automation Testing", "Selenium",
+        "Python", "Java", "Test Frameworks",
+        "API Testing", "Git", "CI/CD"
+    ],
     "Automation Test Engineer": [
         "Python", "Selenium", "Playwright",
         "Automation Testing", "API Testing",
         "Test Frameworks", "CI/CD", "Git"
     ],
+    "Selenium Tester": [
+        "Selenium", "Java", "Python",
+        "Automation Testing", "TestNG",
+        "JUnit", "XPath", "WebDriver"
+    ],
+    "Performance Tester": [
+        "Performance Testing", "JMeter",
+        "Load Testing", "Stress Testing",
+        "Monitoring", "Performance Analysis"
+    ],
     "Performance Test Engineer": [
         "Performance Testing", "JMeter",
         "Load Testing", "Stress Testing",
         "Monitoring", "Performance Analysis"
+    ],
+    "API Tester": [
+        "API Testing", "Postman", "REST API",
+        "JSON", "SQL", "Automation Testing",
+        "Authentication Testing", "Bug Reporting"
     ],
 
     # DESIGN AND CREATIVE
@@ -229,6 +389,22 @@ CAREER_SKILLS = {
         "Wireframing", "Prototyping",
         "User Journey Mapping", "Figma",
         "Information Architecture"
+    ],
+    "UI/UX Designer": [
+        "UI Design", "UX Design", "Figma",
+        "Wireframing", "Prototyping", "UX Research",
+        "User Testing", "Design Systems"
+    ],
+    "Product Designer": [
+        "Product Design", "UI Design", "UX Design",
+        "Figma", "Prototyping", "User Research",
+        "Design Systems", "Usability Testing"
+    ],
+    "UX Researcher": [
+        "UX Research", "User Interviews",
+        "Usability Testing", "Research Methods",
+        "Survey Design", "Data Analysis",
+        "User Journey Mapping", "Research Reporting"
     ],
     "Graphic Designer": [
         "Adobe Photoshop", "Illustrator",
@@ -371,7 +547,7 @@ CAREER_SKILLS = {
         "Leadership", "Assessment"
     ],
 
-    # ENGINEERING AND TECHNICAL
+    # ENGINEERING AND EMERGING TECHNOLOGY
     "Mechanical Engineer": [
         "CAD", "SolidWorks", "Thermodynamics",
         "Mechanical Design", "Manufacturing",
@@ -412,11 +588,47 @@ CAREER_SKILLS = {
         "Blueprint Reading", "Machine Operation",
         "Precision Measurement", "Safety Procedures"
     ],
+    "Blockchain Developer": [
+        "Blockchain", "Solidity", "Smart Contracts",
+        "Ethereum", "Web3", "JavaScript",
+        "Cryptography", "Git"
+    ],
+    "Web3 Developer": [
+        "Web3", "Blockchain", "Solidity",
+        "Smart Contracts", "Ethereum",
+        "JavaScript", "Cryptography", "DApps"
+    ],
+    "AR/VR Developer": [
+        "Unity", "Unreal Engine", "C#",
+        "3D Modeling", "AR Development",
+        "VR Development", "3D Mathematics"
+    ],
+    "IoT Engineer": [
+        "Internet of Things", "C", "C++",
+        "Python", "Microcontrollers", "Sensors",
+        "Embedded Systems", "Networking"
+    ],
+    "Robotics Engineer": [
+        "Robotics", "Python", "C++",
+        "ROS", "Control Systems", "Sensors",
+        "Computer Vision", "Embedded Systems"
+    ],
+    "Game Developer": [
+        "C#", "C++", "Unity", "Unreal Engine",
+        "Game Design", "3D Mathematics",
+        "Physics", "Debugging"
+    ],
+    "Quantum Computing Engineer": [
+        "Quantum Computing", "Linear Algebra",
+        "Quantum Mechanics", "Python",
+        "Qiskit", "Quantum Algorithms",
+        "Probability", "Scientific Computing"
+    ],
 }
 
 
 # ============================================================
-# CAREER NAME ALIASES
+# CAREER ALIASES
 # ============================================================
 
 CAREER_ALIASES = {
@@ -431,8 +643,6 @@ CAREER_ALIASES = {
     "software programmer": "Software Developer",
     "mobile developer": "Mobile App Developer",
     "app developer": "Mobile App Developer",
-    "data analytics": "Data Analyst",
-    "business intelligence developer": "Business Intelligence Analyst",
     "ml engineer": "Machine Learning Engineer",
     "machine learning developer": "Machine Learning Engineer",
     "artificial intelligence engineer": "AI Engineer",
@@ -442,25 +652,25 @@ CAREER_ALIASES = {
     "security architect": "Security Architect",
     "information security architect": "Security Architect",
     "cloud security architect": "Security Architect",
-    "cloud security specialist": "Cloud Security Engineer",
-    "ethical hacker": "Penetration Tester",
+    "ethical hacker": "Ethical Hacker",
+    "penetration tester": "Penetration Tester",
     "network admin": "Network Administrator",
-    "networking administrator": "Network Administrator",
     "system admin": "System Administrator",
     "sysadmin": "System Administrator",
     "database admin": "Database Administrator",
     "dba": "Database Administrator",
-    "site reliability engineer": "Site Reliability Engineer",
     "dev ops engineer": "DevOps Engineer",
     "quality assurance engineer": "QA Engineer",
-    "software tester": "QA Engineer",
-    "automation tester": "Automation Test Engineer",
-    "ui ux designer": "UX Designer",
+    "software tester": "Software Test Engineer",
+    "manual test engineer": "Manual Tester",
+    "automation testing engineer": "Automation Tester",
+    "automation test engineer": "Automation Test Engineer",
+    "selenium automation tester": "Selenium Tester",
+    "ui ux designer": "UI/UX Designer",
+    "ui and ux designer": "UI/UX Designer",
     "user experience designer": "UX Designer",
     "user interface designer": "UI Designer",
-    "graphic artist": "Graphic Designer",
     "hr manager": "Human Resources Manager",
-    "human resource manager": "Human Resources Manager",
     "digital marketer": "Digital Marketing Specialist",
     "social media executive": "Social Media Manager",
     "seo analyst": "SEO Specialist",
@@ -470,6 +680,29 @@ CAREER_ALIASES = {
     "financial consultant": "Financial Advisor",
     "medical coding specialist": "Medical Coder",
     "teacher educator": "Teacher",
+    "it business analyst": "IT Business Analyst",
+    "technology consultant": "IT Consultant",
+    "information technology consultant": "IT Consultant",
+    "technical support specialist": "Technical Support Engineer",
+    "cloud solutions architect": "Solutions Architect",
+    "aws cloud engineer": "AWS Engineer",
+    "azure cloud engineer": "Azure Engineer",
+    "gcp engineer": "Google Cloud Engineer",
+    "google cloud platform engineer": "Google Cloud Engineer",
+    "k8s engineer": "Kubernetes Engineer",
+    "devops platform engineer": "Platform Engineer",
+    "soc security analyst": "SOC Analyst",
+    "security operations center analyst": "SOC Analyst",
+    "information security specialist": "Information Security Analyst",
+    "it project manager": "IT Project Manager",
+    "agile scrum master": "Scrum Master",
+    "product ux designer": "Product Designer",
+    "user researcher": "UX Researcher",
+    "augmented reality developer": "AR/VR Developer",
+    "virtual reality developer": "AR/VR Developer",
+    "internet of things engineer": "IoT Engineer",
+    "game programmer": "Game Developer",
+    "quantum software engineer": "Quantum Computing Engineer",
 }
 
 
@@ -479,38 +712,35 @@ CAREER_ALIASES = {
 
 SKILL_ALIASES = {
     "js": "JavaScript",
-    "javascript": "JavaScript",
     "ts": "TypeScript",
     "reactjs": "React",
     "react.js": "React",
     "nodejs": "Node.js",
-    "node.js": "Node.js",
     "py": "Python",
     "postgres": "PostgreSQL",
-    "postgresql": "PostgreSQL",
     "powerbi": "Power BI",
     "ms excel": "Excel",
-    "machine learning": "Machine Learning",
     "ml": "Machine Learning",
-    "ai": "Artificial Intelligence",
-    "artificial intelligence": "Artificial Intelligence",
     "nlp": "Natural Language Processing",
-    "natural language processing": "Natural Language Processing",
     "aws cloud": "AWS",
     "amazon web services": "AWS",
     "microsoft azure": "Azure",
+    "azure cloud": "Azure",
+    "gcp": "Google Cloud",
+    "google cloud platform": "Google Cloud",
     "k8s": "Kubernetes",
-    "docker container": "Docker",
-    "ui/ux": "UX Design",
+    "ui/ux": "UI/UX Design",
     "user experience": "UX Design",
     "user interface": "UI Design",
     "cyber security": "Cybersecurity",
-    "ethical hacking": "Ethical Hacking",
-    "seo optimization": "SEO",
-    "search engine optimization": "SEO",
     "communication skills": "Communication",
     "problem solving": "Problem Solving",
     "ms office": "Microsoft Office",
+    "c sharp": "C#",
+    "dotnet": ".NET",
+    "asp.net": "ASP.NET Core",
+    "restful api": "REST API",
+    "artificial intelligence": "Artificial Intelligence",
 }
 
 
@@ -520,26 +750,30 @@ SKILL_ALIASES = {
 
 def normalize_text(value: Any) -> str:
     """Normalize text for case-insensitive comparisons."""
+
     if not isinstance(value, str):
         return ""
 
     value = value.strip().lower()
     value = re.sub(r"\s+", " ", value)
+
     return value
 
 
 def normalize_career(career: str) -> str | None:
-    """Return the canonical career name if supported."""
+    """Find the canonical career name."""
 
     normalized = normalize_text(career)
 
     if not normalized:
         return None
 
+    # Match canonical names, ignoring case and extra spaces.
     for supported_career in CAREER_SKILLS:
         if normalize_text(supported_career) == normalized:
             return supported_career
 
+    # Match alternative names.
     alias = CAREER_ALIASES.get(normalized)
 
     if alias and alias in CAREER_SKILLS:
@@ -567,10 +801,7 @@ def analyze_skill_gap(
     career: str,
     current_skills: list[str]
 ) -> dict | None:
-    """
-    Compare a user's current skills with the skills required
-    for the selected career.
-    """
+    """Compare existing skills against career requirements."""
 
     canonical_career = normalize_career(career)
 
@@ -589,7 +820,7 @@ def analyze_skill_gap(
 
     if not isinstance(current_skills, (list, tuple, set)):
         raise ValueError(
-            "Current skills must be provided as a list or comma-separated text."
+            "Current skills must be a list or comma-separated text."
         )
 
     required_skills = CAREER_SKILLS[canonical_career]
@@ -614,7 +845,7 @@ def analyze_skill_gap(
     total_required = len(required_skills)
 
     match_percentage = (
-        round((len(matched_skills) / total_required) * 100, 2)
+        round(len(matched_skills) / total_required * 100, 2)
         if total_required
         else 0
     )
@@ -633,5 +864,6 @@ def analyze_skill_gap(
 # ============================================================
 
 def get_available_careers() -> list[str]:
-    """Return every career supported by this backend."""
+    """Return all career roles supported by this backend."""
+
     return sorted(CAREER_SKILLS.keys())

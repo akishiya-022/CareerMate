@@ -133,18 +133,31 @@ RULES:
 # PDF RESUME ANALYSIS
 # ------------------------------------------
 
-def analyze_resume(file_content: bytes, filename: str = "resume"):
+def analyze_resume(
+    file_content: bytes,
+    filename: str = "resume.pdf"
+):
+
+    if not isinstance(file_content, bytes) or not file_content:
+        raise ValueError("Invalid or empty resume file.")
+
+    if not isinstance(filename, str) or not filename.strip():
+        filename = "resume.pdf"
 
     try:
         pdf = PdfReader(BytesIO(file_content))
 
         if pdf.is_encrypted:
-            raise ValueError("Password-protected PDFs are not supported.")
+            raise ValueError(
+                "Password-protected PDFs are not supported."
+            )
 
         extracted_text = ""
 
         for page in pdf.pages:
-            extracted_text += (page.extract_text() or "") + "\n"
+            extracted_text += (
+                (page.extract_text() or "") + "\n"
+            )
 
     except ValueError:
         raise
@@ -177,8 +190,8 @@ def analyze_resume(file_content: bytes, filename: str = "resume"):
     )
 
     return {
-        "file_type": "PDF",
         "filename": filename,
+        "file_type": "PDF",
         "word_count": word_count,
         "extracted_text": extracted_text[:5000],
         "total_skills_found": len(matched_skills),
