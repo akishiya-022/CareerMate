@@ -12,12 +12,30 @@ import { supabase } from '../services/supabase'
 import { useAuth } from '../context/AuthContext'
 
 type ResumeAnalysis = {
+    filename?: string
     file_type: string
     word_count: number
     extracted_text: string
     total_skills_found: number
     extracted_skills: string[]
     summary: string
+
+    origin_analysis: {
+        ai_writing: {
+            status: string
+            indicator_count: number
+            indicators: string[]
+        }
+        template_usage: {
+            status: string
+            indicator_count: number
+            indicators: string[]
+            matched_sections: string[]
+            placeholder_text_found: string[]
+        }
+        limitations: string
+    }
+
     ai_analysis: {
         resume_score: number
         score_explanation: string
@@ -82,6 +100,7 @@ export default function Resume() {
 
     function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
         const selectedFile = event.target.files?.[0]
+
         setAnalysis(null)
         setError('')
         setSaved(false)
@@ -128,10 +147,17 @@ export default function Resume() {
         try {
             // Step 1: Get AI analysis from FastAPI.
             const response = await api.post('/resume/analyze', formData)
+
             const result = response.data as ResumeAnalysis
 
             if (!result?.ai_analysis) {
                 throw new Error('AI analysis was not returned by the backend.')
+            }
+
+            if (!result?.origin_analysis) {
+                throw new Error(
+                    'Resume origin analysis was not returned. Please check the backend deployment.'
+                )
             }
 
             // Step 2: Display the analysis.
@@ -317,6 +343,130 @@ export default function Resume() {
                                     AI-generated estimate, not an official ATS score.
                                 </p>
                             </div>
+                        </div>
+                    </section>
+
+                    {/* AI and Template Detection */}
+                    <section className={panel}>
+                        <SectionTitle icon={Brain}>
+                            AI & Resume Template Detection
+                        </SectionTitle>
+
+                        <p className={`${muted} mb-5`}>
+                            CareerMate checks your resume for AI-style writing
+                            patterns and template-style formatting indicators.
+                        </p>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+
+                            {/* AI Writing */}
+                            <div className="rounded-xl border border-slate-200 p-5 dark:border-slate-700">
+                                <div className="mb-3 flex items-center gap-2">
+                                    <Brain className="text-purple-500" size={22} />
+                                    <h3 className="font-semibold text-slate-900 dark:text-white">
+                                        AI Writing Indicators
+                                    </h3>
+                                </div>
+
+                                <p className="text-sm font-medium text-purple-600 dark:text-purple-400">
+                                    {analysis.origin_analysis.ai_writing.status}
+                                </p>
+
+                                <p className={`mt-2 ${muted}`}>
+                                    {analysis.origin_analysis.ai_writing.indicator_count}
+                                    {' '}indicators found
+                                </p>
+
+                                {analysis.origin_analysis.ai_writing.indicators.length > 0 ? (
+                                    <ul className="mt-4 space-y-2">
+                                        {analysis.origin_analysis.ai_writing.indicators.map(
+                                            (item, index) => (
+                                                <li
+                                                    key={index}
+                                                    className="text-sm leading-6 text-slate-600 dark:text-slate-400"
+                                                >
+                                                    • {item}
+                                                </li>
+                                            )
+                                        )}
+                                    </ul>
+                                ) : (
+                                    <p className={`mt-3 ${muted}`}>
+                                        No strong AI-style writing patterns were identified.
+                                    </p>
+                                )}
+                            </div>
+
+                            {/* Template Detection */}
+                            <div className="rounded-xl border border-slate-200 p-5 dark:border-slate-700">
+                                <div className="mb-3 flex items-center gap-2">
+                                    <FileText className="text-blue-500" size={22} />
+                                    <h3 className="font-semibold text-slate-900 dark:text-white">
+                                        Template Indicators
+                                    </h3>
+                                </div>
+
+                                <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                                    {analysis.origin_analysis.template_usage.status}
+                                </p>
+
+                                <p className={`mt-2 ${muted}`}>
+                                    {analysis.origin_analysis.template_usage.indicator_count}
+                                    {' '}indicators found
+                                </p>
+
+                                {analysis.origin_analysis.template_usage.indicators.length > 0 ? (
+                                    <ul className="mt-4 space-y-2">
+                                        {analysis.origin_analysis.template_usage.indicators.map(
+                                            (item, index) => (
+                                                <li
+                                                    key={index}
+                                                    className="text-sm leading-6 text-slate-600 dark:text-slate-400"
+                                                >
+                                                    • {item}
+                                                </li>
+                                            )
+                                        )}
+                                    </ul>
+                                ) : (
+                                    <p className={`mt-3 ${muted}`}>
+                                        No strong template indicators were identified.
+                                    </p>
+                                )}
+
+                                {analysis.origin_analysis.template_usage.placeholder_text_found.length > 0 && (
+                                    <p className="mt-3 text-sm text-amber-600 dark:text-amber-400">
+                                        Unedited placeholder text may remain in this resume.
+                                    </p>
+                                )}
+
+                                {analysis.origin_analysis.template_usage.matched_sections.length > 0 && (
+                                    <div className="mt-4">
+                                        <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                            Standard sections identified
+                                        </p>
+                                        <div className="flex flex-wrap gap-2">
+                                            {analysis.origin_analysis.template_usage.matched_sections.map(
+                                                (section, index) => (
+                                                    <span
+                                                        key={index}
+                                                        className="rounded-lg bg-blue-50 px-2 py-1 text-xs text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"
+                                                    >
+                                                        {section}
+                                                    </span>
+                                                )
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="mt-5 rounded-xl bg-amber-50 p-4 dark:bg-amber-500/10">
+                            <p className="text-sm leading-6 text-amber-800 dark:text-amber-300">
+                                <strong>Important:</strong>{' '}
+                                {analysis.origin_analysis.limitations}
+                            </p>
                         </div>
                     </section>
 
@@ -528,6 +678,7 @@ export default function Resume() {
 
                     <p className="text-center text-xs text-slate-500">
                         AI recommendations are guidance, not guaranteed job eligibility.
+                        Resume origin indicators are not proof of AI use or template use.
                         Review all suggestions before making career decisions.
                     </p>
 

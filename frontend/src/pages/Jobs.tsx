@@ -188,10 +188,12 @@ export default function Jobs() {
         try {
             const response = await api.post('/jobs/recommend', {
                 career,
-                current_skills: currentSkills,
+                skills: currentSkills,
             })
 
-            setRecommendations(response.data.recommendations || [])
+            setRecommendations(
+                Array.isArray(response.data) ? response.data : []
+            )
         } catch (err: any) {
             console.error('Job recommendation error:', err)
 

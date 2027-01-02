@@ -1,4 +1,5 @@
 
+import re
 from io import BytesIO
 
 from pypdf import PdfReader
@@ -25,6 +26,190 @@ SKILL_KEYWORDS = [
     "Communication", "Leadership",
     "Problem Solving", "Project Management"
 ]
+
+
+# ------------------------------------------
+# AI-WRITING INDICATORS
+# ------------------------------------------
+
+AI_STYLE_PHRASES = [
+    "results-driven",
+    "results oriented",
+    "dynamic professional",
+    "passionate professional",
+    "proven track record",
+    "detail-oriented",
+    "leverage my skills",
+    "utilize my skills",
+    "spearheaded initiatives",
+    "in today's fast-paced",
+    "strong ability to",
+    "committed to excellence",
+    "highly motivated individual",
+    "excellent communication skills",
+    "seeking to leverage"
+]
+
+
+# ------------------------------------------
+# RESUME TEMPLATE INDICATORS
+# ------------------------------------------
+
+COMMON_RESUME_HEADINGS = [
+    "professional summary",
+    "career objective",
+    "work experience",
+    "professional experience",
+    "employment history",
+    "education",
+    "technical skills",
+    "skills",
+    "projects",
+    "certifications",
+    "achievements",
+    "awards",
+    "languages",
+    "volunteer experience",
+    "references"
+]
+
+TEMPLATE_PLACEHOLDERS = [
+    "[your name]",
+    "[your email]",
+    "[phone number]",
+    "[company name]",
+    "[job title]",
+    "lorem ipsum",
+    "insert your",
+    "add your",
+    "your name here",
+    "your email here",
+    "replace this text"
+]
+
+
+# ------------------------------------------
+# RESUME ORIGIN INDICATOR ANALYSIS
+# ------------------------------------------
+
+def analyze_resume_origin(resume_text: str):
+    text = resume_text.lower()
+
+    # AI-style writing indicators.
+    ai_indicators = []
+
+    for phrase in AI_STYLE_PHRASES:
+        if phrase in text:
+            ai_indicators.append(
+                f"Common formulaic phrase found: '{phrase}'."
+            )
+
+    sentences = [
+        sentence.strip()
+        for sentence in re.split(r"[.!?]+", resume_text)
+        if len(sentence.strip().split()) >= 8
+    ]
+
+    if len(sentences) >= 5:
+        sentence_lengths = [
+            len(sentence.split())
+            for sentence in sentences
+        ]
+
+        average_length = sum(sentence_lengths) / len(sentence_lengths)
+
+        if average_length >= 24:
+            ai_indicators.append(
+                "Several resume sentences are relatively long and "
+                "may benefit from simpler, more direct wording."
+            )
+
+    if len(sentences) >= 6:
+        opening_words = []
+
+        for sentence in sentences:
+            words = sentence.lower().split()
+            if words:
+                opening_words.append(" ".join(words[:2]))
+
+        repeated_openings = {
+            phrase for phrase in opening_words
+            if opening_words.count(phrase) >= 3
+        }
+
+        if repeated_openings:
+            ai_indicators.append(
+                "Some sentences use repeated opening patterns."
+            )
+
+    if ai_indicators:
+        ai_status = "Some AI-style writing indicators detected"
+    else:
+        ai_status = "Few AI-style writing indicators detected"
+
+    # Template-style structure indicators.
+    template_indicators = []
+
+    matched_headings = [
+        heading
+        for heading in COMMON_RESUME_HEADINGS
+        if re.search(
+            rf"\b{re.escape(heading)}\b",
+            text
+        )
+    ]
+
+    if len(matched_headings) >= 5:
+        template_indicators.append(
+            "The resume uses several common, standardised resume sections."
+        )
+
+    if len(matched_headings) >= 8:
+        template_indicators.append(
+            "The number of standard resume headings suggests a highly "
+            "structured resume layout."
+        )
+
+    found_placeholders = [
+        placeholder
+        for placeholder in TEMPLATE_PLACEHOLDERS
+        if placeholder in text
+    ]
+
+    if found_placeholders:
+        template_indicators.append(
+            "Possible unedited template placeholder text was found: "
+            + ", ".join(found_placeholders)
+        )
+
+    if found_placeholders:
+        template_status = "Possible template placeholder text detected"
+    elif len(matched_headings) >= 5:
+        template_status = "Structured or template-style sections detected"
+    else:
+        template_status = "No strong template indicators detected"
+
+    return {
+        "ai_writing": {
+            "status": ai_status,
+            "indicator_count": len(ai_indicators),
+            "indicators": ai_indicators
+        },
+        "template_usage": {
+            "status": template_status,
+            "indicator_count": len(template_indicators),
+            "indicators": template_indicators,
+            "matched_sections": matched_headings,
+            "placeholder_text_found": found_placeholders
+        },
+        "limitations": (
+            "These are text-based indicators only. They cannot prove "
+            "whether AI tools or a resume template were used. A person "
+            "may write in a formulaic style, and professionally written "
+            "resumes commonly use standard sections. PDF text extraction "
+            "also cannot reliably identify the original design template."
+        )
+    }
 
 
 # ------------------------------------------
@@ -189,6 +374,10 @@ def analyze_resume(
         matched_skills
     )
 
+    origin_analysis = analyze_resume_origin(
+        resume_for_ai
+    )
+
     return {
         "filename": filename,
         "file_type": "PDF",
@@ -200,5 +389,6 @@ def analyze_resume(
             f"Your resume contains approximately {word_count} words "
             f"and {len(matched_skills)} recognized skills."
         ),
-        "ai_analysis": ai_analysis
+        "ai_analysis": ai_analysis,
+        "origin_analysis": origin_analysis
     }
