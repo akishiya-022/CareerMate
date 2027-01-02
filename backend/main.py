@@ -494,7 +494,9 @@ def job_recommendations(request: JobRequest):
 # MCP SERVER - KEEP AT THE END
 # --------------------------------------------------
 
-mcp_http_app = mcp.streamable_http_app()
+mcp_http_app = mcp.streamable_http_app(
+    transport_security=mcp_transport_security
+)
 
 app.mount(
     "/",
