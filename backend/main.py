@@ -131,6 +131,7 @@ app = FastAPI(
 # --------------------------------------------------
 
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -138,11 +139,13 @@ app.add_middleware(
         "http://127.0.0.1:5173",
         "https://careermate-pqb2.netlify.app",
         "https://career-mate-ha647sydo-akishiya022-5133s-projects.vercel.app",
+        "https://career-mate-livid.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 
 
